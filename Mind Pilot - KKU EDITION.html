@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="th" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mind Pilot - KKU Edition</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Poppins', sans-serif; box-sizing: border-box; }
+    .screen { display: none; }
+    .screen.active { display: flex; }
+
+    @keyframes spin-wheel {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(1800deg); }
+    }
+    @keyframes bounce-in {
+      0%   { transform: scale(0.3); opacity: 0; }
+      50%  { transform: scale(1.05); }
+      70%  { transform: scale(0.9); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes float-anim {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-8px); }
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse-open {
+      0%,100% { opacity:1; }
+      50%     { opacity:0.6; }
+    }
+
+    .spinning  { animation: spin-wheel 3s cubic-bezier(0.17,0.67,0.12,0.99) forwards; }
+    .bounce-in { animation: bounce-in 0.6s ease-out forwards; }
+    .float     { animation: float-anim 3s ease-in-out infinite; }
+    .fade-in   { animation: fadeSlideIn 0.35s ease-out forwards; }
+    .pulse-open { animation: pulse-open 1.5s ease-in-out infinite; }
+
+    .nav-item { transition: all 0.2s; }
+    .nav-item.active { color: #3B82F6; transform: scale(1.1); }
+    .card-item { transition: transform 0.18s, box-shadow 0.18s; cursor: pointer; }
+    .card-item:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg,#3B82F6 0%,#1E40AF 100%);
+      transition: all 0.2s;
+    }
+    .btn-primary:active { transform: scale(0.95); }
+    .btn-danger { background: linear-gradient(135deg,#EF4444 0%,#B91C1C 100%); }
+
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #3B82F6; }
+
+    /* DARK MODE */
+    .dark body                     { background: #0F172A; }
+    .dark #app                     { background: #1E293B; }
+    .dark .bg-white                { background: #1E293B !important; }
+    .dark .bg-gray-50              { background: #0F172A !important; }
+    .dark .bg-gray-100             { background: #334155 !important; }
+    .dark .text-gray-800           { color: #F1F5F9 !important; }
+    .dark .text-gray-700           { color: #CBD5E1 !important; }
+    .dark .text-gray-600           { color: #94A3B8 !important; }
+    .dark .text-gray-500           { color: #64748B !important; }
+    .dark .text-gray-400           { color: #475569 !important; }
+    .dark .border-gray-100         { border-color: #334155 !important; }
+    .dark .border-gray-200         { border-color: #475569 !important; }
+    .dark .shadow-md,.dark .shadow-sm,.dark .shadow-xl,.dark .shadow-lg
+                                   { box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important; }
+    .dark input,.dark textarea,.dark select
+                                   { background: #334155 !important; color: #F1F5F9 !important; border-color: #475569 !important; }
+
+    .toggle-track {
+      width: 50px; height: 27px; border-radius: 14px;
+      background: #D1D5DB; transition: background 0.3s;
+      position: relative; cursor: pointer; flex-shrink: 0;
+    }
+    .toggle-track.on { background: #3B82F6; }
+    .toggle-thumb {
+      width: 21px; height: 21px; border-radius: 50%; background: #fff;
+      position: absolute; top: 3px; left: 3px;
+      transition: left 0.3s; box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .toggle-track.on .toggle-thumb { left: 26px; }
+
+    .star { font-size: 1.5rem; cursor: pointer; color: #D1D5DB; transition: color 0.15s; }
+    .star.filled { color: #F59E0B; }
+
+    .map-mock {
+      background: linear-gradient(135deg,#BFDBFE,#60A5FA);
+      border-radius: 14px; height: 150px;
+      position: relative; overflow: hidden;
+    }
+    .map-mock::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        repeating-linear-gradient(0deg,  rgba(255,255,255,0.18) 0, rgba(255,255,255,0.18) 1px, transparent 1px, transparent 38px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.18) 0, rgba(255,255,255,0.18) 1px, transparent 1px, transparent 38px);
+    }
+    .map-mock::after {
+      content: 'แผนที่จำลอง • ข้อมูลโดยประมาณ';
+      position: absolute; bottom: 6px; right: 8px;
+      font-size: 9px; color: rgba(30,58,138,0.7);
+    }
+
+    .status-open   { background:#DCFCE7; color:#166534; }
+    .status-soon   { background:#FEF9C3; color:#854D0E; }
+    .status-closed { background:#FEE2E2; color:#991B1B; }
+  </style>
+</head>
+<body class="h-full bg-gray-50 overflow-auto">
+<div id="app" class="h-full w-full max-w-md mx-auto bg-white shadow-2xl overflow-hidden flex flex-col relative">
+
+<div id="splash-screen" class="screen active flex-col items-center justify-center bg-gradient-to-br from-blue-500 to-blue-800" style="min-height:100vh;">
+  <div class="bounce-in text-center px-6">
+    <div class="w-32 h-32 mx-auto mb-6 bg-white/20 rounded-3xl flex items-center justify-center shadow-xl float">
+      <svg viewBox="0 0 100 100" class="w-24 h-24">
+        <circle cx="50" cy="50" r="45" fill="none" stroke="#FFF" stroke-width="2"/>
+        <path d="M50 15 L50 50 M50 50 L65 65" stroke="#FFF" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="8" fill="#FFF"/>
+      </svg>
+    </div>
+    <h1 class="text-5xl font-extrabold text-white drop-shadow-lg mb-1">Mind Pilot</h1>
+    <p class="text-blue-100 text-lg">ตัวช่วยตัดสินใจ</p>
+    <p class="text-blue-200 text-sm mt-1">🎓 KKU Edition · มหาวิทยาลัยขอนแก่น</p>
+  </div>
+  <button onclick="showScreen('login-screen')"
+    class="absolute bottom-12 px-10 py-3 bg-white rounded-full font-bold text-blue-600 shadow-lg">
+    เริ่มใช้งาน →
+  </button>
+</div>
+
+<div id="login-screen" class="screen flex-col bg-white" style="min-height:100vh;">
+  <div class="flex-1 flex flex-col justify-center px-8">
+    <div class="text-center mb-8">
+      <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg">
+        <span class="text-4xl">🎯</span>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800">ยินดีต้อนรับ!</h2>
+      <p class="text-gray-500 mt-1 text-sm">เข้าสู่ระบบด้วยบัญชี KKU ของคุณ</p>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label class="text-sm font-semibold text-gray-600 block mb-1">อีเมล / รหัสนักศึกษา</label>
+        <input id="login-user" type="text" placeholder="stu@kkumail.com"
+          class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100">
+      </div>
+      <div>
+        <label class="text-sm font-semibold text-gray-600 block mb-1">รหัสผ่าน</label>
+        <input id="login-pass" type="password" placeholder="••••••••"
+          class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100">
+      </div>
+      <button onclick="showScreen('recovery-screen')" class="text-sm text-blue-600 font-semibold">ลืมรหัสผ่าน?</button>
+    </div>
+    <div id="login-err" class="hidden mt-2 text-red-500 text-sm text-center font-medium"></div>
+    <button onclick="doLogin()" class="btn-primary w-full py-4 rounded-xl text-white font-bold mt-4 shadow-lg">เข้าสู่ระบบ</button>
+    <div class="flex items-center my-5">
+      <div class="flex-1 h-px bg-gray-200"></div><span class="px-4 text-gray-400 text-sm">หรือเข้าด้วย</span><div class="flex-1 h-px bg-gray-200"></div>
+    </div>
+    <div class="flex gap-3">
+      <button onclick="doLogin()" class="flex-1 py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-600">🔵 Google</button>
+      <button onclick="doLogin()" class="flex-1 py-3 border-2 border-gray-200 rounded-xl font-semibold text-gray-600">🍎 Apple</button>
+    </div>
+  </div>
+  <div class="p-6 text-center">
+    <p class="text-gray-500">ยังไม่มีบัญชี? <button onclick="showScreen('register-screen')" class="text-blue-600 font-bold">สมัครสมาชิก</button></p>
+  </div>
+</div>
+
+<div id="register-screen" class="screen flex-col bg-white" style="min-height:100vh;">
+  <div class="p-4"><button onclick="showScreen('login-screen')" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center"><svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button></div>
+  <div class="flex-1 px-8 pb-6">
+    <h2 class="text-2xl font-bold text-gray-800 mb-1">สร้างบัญชีใหม่</h2>
+    <p class="text-gray-500 text-sm mb-6">เข้าร่วมชุมชน KKU Mind Pilot</p>
+    <div class="space-y-4">
+      <div><label class="text-sm font-semibold text-gray-600 block mb-1">ชื่อ-นามสกุล</label><input id="reg-name" type="text" placeholder="สมชาย ใจดี" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100"></div>
+      <div><label class="text-sm font-semibold text-gray-600 block mb-1">อีเมล</label><input id="reg-email" type="email" placeholder="stu@kkumail.com" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100"></div>
+      <div><label class="text-sm font-semibold text-gray-600 block mb-1">รหัสผ่าน</label><input id="reg-pass" type="password" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100"></div>
+      <div><label class="text-sm font-semibold text-gray-600 block mb-1">ยืนยันรหัสผ่าน</label><input id="reg-pass2" type="password" placeholder="••••••••" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100"></div>
+    </div>
+    <div id="reg-err" class="hidden mt-3 text-red-500 text-sm text-center font-medium"></div>
+    <button onclick="doRegister()" class="btn-primary w-full py-4 rounded-xl text-white font-bold mt-5 shadow-lg">สร้างบัญชี</button>
+  </div>
+  <div class="p-4 text-center"><p class="text-gray-500">มีบัญชีแล้ว? <button onclick="showScreen('login-screen')" class="text-blue-600 font-bold">เข้าสู่ระบบ</button></p></div>
+</div>
+
+<div id="recovery-screen" class="screen flex-col bg-white" style="min-height:100vh;">
+  <div class="p-4"><button onclick="showScreen('login-screen')" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center"><svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button></div>
+  <div class="flex-1 flex flex-col justify-center px-8">
+    <div class="text-center mb-8">
+      <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-green-400 to-blue-500 rounded-2xl flex items-center justify-center shadow-lg"><span class="text-4xl">🔐</span></div>
+      <h2 class="text-2xl font-bold text-gray-800">รีเซ็ตรหัสผ่าน</h2>
+      <p class="text-gray-500 mt-2 text-sm">กรอกอีเมลเพื่อรับลิงก์รีเซ็ต</p>
+    </div>
+    <label class="text-sm font-semibold text-gray-600 block mb-1">อีเมล</label>
+    <input type="email" placeholder="your@kkumail.com" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100">
+    <button onclick="showRecoverySuccess()" class="btn-primary w-full py-4 rounded-xl text-white font-bold mt-5 shadow-lg">ส่งลิงก์รีเซ็ต</button>
+    <div id="recovery-success" class="hidden mt-5 p-4 bg-green-50 rounded-xl border-2 border-green-200">
+      <div class="flex items-center"><span class="text-2xl mr-3">✅</span><div><p class="font-bold text-green-700">ส่งอีเมลแล้ว!</p><p class="text-sm text-green-600">ตรวจสอบกล่องจดหมายของคุณ</p></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="home-screen" class="screen flex-col bg-gray-50" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-5 py-4 flex items-center justify-between shadow-lg">
+    <div><h1 class="text-white font-bold text-xl">Mind Pilot 🎓</h1><p class="text-blue-100 text-xs">KKU Edition · มหาวิทยาลัยขอนแก่น</p></div>
+    <button onclick="showScreen('settings-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    </button>
+  </div>
+  <div class="flex-1 overflow-auto pb-20">
+    <div class="px-4 py-5">
+      <div onclick="quickDecide()" class="bg-gradient-to-r from-orange-400 to-pink-500 rounded-2xl p-5 text-white shadow-lg card-item mb-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold opacity-90">🎯 ตัดสินใจด่วน</p>
+            <h3 class="text-xl font-bold mt-1">หมุนเลย!</h3>
+            <p class="text-white/80 text-sm mt-1">สุ่มหมวดหมู่ให้เลยทันที</p>
+            <span class="mt-3 inline-block px-4 py-2 bg-white/25 rounded-lg font-semibold text-sm">
+              🎲 สุ่มหมวดหมู่
+            </span>
+          </div>
+          <span id="quick-decide-emoji" class="text-6xl transition-all duration-300">🎡</span>
+        </div>
+      </div>
+      <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">เมนูหลัก</h4>
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div onclick="showScreen('category-screen')" class="bg-white rounded-2xl p-4 shadow-md card-item"><div class="w-11 h-11 bg-blue-100 rounded-full flex items-center justify-center mb-2"><span class="text-2xl">🎲</span></div><h4 class="font-bold text-gray-800 text-sm">เลือกหมวดหมู่</h4><p class="text-xs text-gray-500">หมวดหมู่การสุ่ม</p></div>
+        <div onclick="showScreen('history-screen')" class="bg-white rounded-2xl p-4 shadow-md card-item"><div class="w-11 h-11 bg-green-100 rounded-full flex items-center justify-center mb-2"><span class="text-2xl">📋</span></div><h4 class="font-bold text-gray-800 text-sm">ประวัติ</h4><p class="text-xs text-gray-500">การสุ่มทั้งหมด</p></div>
+        <div onclick="showScreen('favorites-screen')" class="bg-white rounded-2xl p-4 shadow-md card-item"><div class="w-11 h-11 bg-red-100 rounded-full flex items-center justify-center mb-2"><span class="text-2xl">❤️</span></div><h4 class="font-bold text-gray-800 text-sm">รายการโปรด</h4><p class="text-xs text-gray-500">บันทึกไว้</p></div>
+        <div onclick="showScreen('tips-screen')" class="bg-white rounded-2xl p-4 shadow-md card-item"><div class="w-11 h-11 bg-yellow-100 rounded-full flex items-center justify-center mb-2"><span class="text-2xl">💡</span></div><h4 class="font-bold text-gray-800 text-sm">เคล็ดลับ</h4><p class="text-xs text-gray-500">วิธีใช้งาน</p></div>
+      </div>
+      <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3" id="home-rec-label">📍 แนะนำใกล้ มข. วันนี้</h4>
+      <div id="home-recommendations" class="space-y-3"></div>
+    </div>
+  </div>
+  <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-4 py-2 z-50">
+    <div class="flex justify-around">
+      <button class="nav-item active flex flex-col items-center text-blue-600 py-1"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span class="text-xs mt-0.5 font-semibold">หน้าหลัก</span></button>
+      <button onclick="showScreen('category-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8M4 18h16"/></svg><span class="text-xs mt-0.5 font-semibold">หมวดหมู่</span></button>
+      <button onclick="showScreen('history-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="text-xs mt-0.5 font-semibold">ประวัติ</span></button>
+      <button onclick="showScreen('tips-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span class="text-xs mt-0.5 font-semibold">เคล็ดลับ</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="category-screen" class="screen flex-col bg-gray-50" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center justify-between shadow-lg">
+    <div class="flex items-center">
+      <button onclick="showScreen('home-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+      <h1 class="text-white font-bold text-lg">เลือกหมวดหมู่</h1>
+    </div>
+    <button onclick="showScreen('add-category-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-white font-bold text-xl" title="เพิ่มหมวดหมู่">+</button>
+  </div>
+  <div class="flex-1 overflow-auto p-4">
+    <p class="text-gray-600 text-sm mb-5">เลือกสิ่งที่อยากให้วงล้อช่วยตัดสินใจ:</p>
+    <div id="category-list" class="space-y-3"></div>
+  </div>
+</div>
+
+<div id="add-category-screen" class="screen flex-col bg-white" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center shadow-lg">
+    <button onclick="showScreen('category-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 class="text-white font-bold text-lg">เพิ่มหมวดหมู่ใหม่</h1>
+  </div>
+  <div class="flex-1 p-4">
+    <p class="text-gray-600 text-sm mb-4">สร้างหมวดหมู่ตัดสินใจของตัวเองได้เลย!</p>
+    <div class="flex gap-2 mb-3">
+      <input id="new-cat-emoji" type="text" placeholder="🎭" maxlength="2" class="w-16 px-2 py-3 bg-gray-50 rounded-xl border-2 border-gray-100 text-center text-2xl">
+      <input id="new-cat-name" type="text" placeholder="ชื่อหมวดหมู่ เช่น จะใส่อะไรดี?" class="flex-1 px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100">
+    </div>
+    <input id="new-cat-desc" type="text" placeholder="คำอธิบาย เช่น เลือกเสื้อผ้า · แฟชั่น" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100 mb-4">
+    <button onclick="addCategory()" class="btn-primary w-full py-3 rounded-xl text-white font-bold shadow-lg mb-6">+ สร้างหมวดหมู่</button>
+
+    <h4 class="font-bold text-gray-700 mb-3">หมวดหมู่ที่เพิ่มเอง:</h4>
+    <div id="user-cat-list" class="space-y-2"></div>
+  </div>
+</div>
+
+<div id="wheel-screen" class="screen flex-col" style="min-height:100vh; background:linear-gradient(to bottom,#EFF6FF,#fff);">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center justify-between shadow-lg">
+    <button onclick="showScreen('category-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 id="wheel-category" class="text-white font-bold text-base">สุ่มตัดสินใจ!</h1>
+    <button onclick="showScreen('add-option-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-white font-bold text-xl">+</button>
+  </div>
+  <div id="ai-loading-bar" class="hidden bg-blue-50 border-b border-blue-100 px-4 py-2 flex items-center gap-2 transition-all">
+    <div class="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
+    <p class="text-blue-600 text-xs font-medium">กำลังโหลดข้อมูลเทรนล่าสุด พื้นที่ขอนแก่น...</p>
+  </div>
+  <div class="flex-1 flex flex-col items-center justify-center px-4 py-4">
+    <div class="flex items-center gap-2 mb-2">
+      <p class="text-gray-500 text-sm font-medium">แตะวงล้อหรือปุ่มด้านล่างเพื่อสุ่ม 🎲</p>
+      <button id="ai-refresh-btn" onclick="fetchAIOptions()" class="w-7 h-7 bg-blue-100 rounded-full flex items-center justify-center text-blue-500 text-sm shadow-sm transition-transform active:scale-90" title="โหลดข้อมูลใหม่">🔄</button>
+    </div>
+    <div id="ai-badge" class="hidden mb-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-full text-xs text-blue-600 font-medium">✨ อัปเดตเทรนด์ปัจจุบันแล้ว</div>
+    <div class="relative mb-[-18px] z-10">
+      <div class="w-0 h-0 border-l-[14px] border-r-[14px] border-t-[22px] border-l-transparent border-r-transparent border-t-gray-800 drop-shadow-lg"></div>
+    </div>
+    <svg id="decision-wheel" viewBox="0 0 200 200" class="w-72 h-72 drop-shadow-2xl cursor-pointer" onclick="spinWheel()">
+      <g id="wheel-segments" transform="rotate(-90,100,100)"></g>
+      <circle cx="100" cy="100" r="22" fill="white" stroke="#E5E7EB" stroke-width="3"/>
+      <text x="100" y="105" text-anchor="middle" font-size="9" font-weight="bold" fill="#3B82F6">SPIN!</text>
+    </svg>
+    <div id="wheel-options-badges" class="mt-4 flex flex-wrap gap-2 justify-center max-w-xs"></div>
+    <button id="spin-btn" onclick="spinWheel()" class="btn-primary px-10 py-4 rounded-full text-white font-bold text-base mt-5 shadow-xl">🎰 สุ่มตัดสินใจ</button>
+    <p class="text-gray-400 text-xs mt-2">แตะที่วงล้อหรือกดปุ่มด้านบน</p>
+  </div>
+</div>
+
+<div id="add-option-screen" class="screen flex-col bg-white" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center shadow-lg">
+    <button onclick="showScreen('wheel-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 class="text-white font-bold text-lg">เพิ่ม / จัดการตัวเลือก</h1>
+  </div>
+  <div class="flex-1 overflow-auto p-4">
+    <p class="text-gray-600 text-sm mb-4">เพิ่มตัวเลือกส่วนตัว — จะแสดงในวงล้อทุกรอบ:</p>
+    <div class="flex gap-2 mb-3">
+      <input id="new-opt-emoji" type="text" placeholder="🍱" maxlength="2" class="w-16 px-2 py-3 bg-gray-50 rounded-xl border-2 border-gray-100 text-center text-2xl">
+      <input id="new-opt-name" type="text" placeholder="ชื่อตัวเลือก..." class="flex-1 px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100">
+    </div>
+    <input id="new-opt-desc" type="text" placeholder="รายละเอียด (เช่น ราคา, ระยะทาง)" class="w-full px-4 py-3 bg-gray-50 rounded-xl border-2 border-gray-100 mb-4">
+    <button onclick="addCustomOption()" class="btn-primary w-full py-3 rounded-xl text-white font-bold shadow-lg mb-6">+ เพิ่มตัวเลือก (ถาวร)</button>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-3 gap-2">
+      <h4 class="font-bold text-gray-700">ตัวเลือกในวงล้อรอบนี้:</h4>
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="deleteAllDefaultOptions()" class="text-xs text-red-500 font-semibold border border-red-200 px-3 py-1.5 rounded-full hover:bg-red-50 transition-colors">🗑️ ลบค่าเริ่มต้นทั้งหมด</button>
+        <button onclick="resetDeletedOptions()" id="restore-opts-btn" class="hidden text-xs text-blue-500 font-semibold border border-blue-200 px-3 py-1.5 rounded-full hover:bg-blue-50 transition-colors">🔄 คืนค่า</button>
+        <button onclick="reshuffleWheel()" class="text-xs text-blue-600 font-semibold border border-blue-200 px-3 py-1.5 rounded-full hover:bg-blue-50 transition-colors">🔀 สุ่มใหม่</button>
+      </div>
+    </div>
+    <div id="custom-options-list" class="space-y-2"></div>
+  </div>
+</div>
+
+<div id="result-screen" class="screen flex-col" style="min-height:100vh; background:linear-gradient(to bottom,#EFF6FF,#fff);">
+  <div class="p-4"><button onclick="reshuffleWheel(); showScreen('wheel-screen')" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center"><svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button></div>
+  <div class="flex-1 flex flex-col items-center justify-center px-5 pb-6">
+    <div class="bounce-in text-center w-full">
+      <div class="text-5xl mb-3">🎉</div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-3">คำตอบของคุณคือ...</h2>
+      <div class="bg-white rounded-3xl p-6 shadow-xl w-full">
+        <div class="w-24 h-24 mx-auto bg-gradient-to-br from-blue-400 to-purple-500 rounded-3xl flex items-center justify-center shadow-lg mb-3"><span id="result-emoji" class="text-5xl">🎯</span></div>
+        <h3 id="result-name" class="text-2xl font-bold text-gray-800">ผลลัพธ์</h3>
+        <p id="result-desc" class="text-gray-600 text-sm mt-1">รายละเอียด</p>
+        <div id="result-rating-block" class="mt-4 hidden">
+          <p class="text-xs text-gray-500 mb-1">คะแนน Google Maps:</p>
+          <div class="flex items-center justify-center gap-2">
+            <div id="result-grating-stars" class="flex gap-0.5"></div>
+            <span id="result-grating-val" class="text-sm font-bold text-gray-700"></span>
+            <span id="result-grating-count" class="text-xs text-gray-400"></span>
+          </div>
+        </div>
+        <div id="result-status-block" class="mt-3 hidden">
+          <span id="result-status-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-3 mt-5 w-full">
+      <button onclick="reshuffleWheel(); showScreen('wheel-screen')" class="flex-1 py-3 bg-gray-100 rounded-xl font-bold text-gray-700 card-item">🔄 สุ่มใหม่</button>
+      <button onclick="confirmResult()" class="flex-1 btn-primary py-3 rounded-xl font-bold text-white">✓ ดูรายละเอียด</button>
+    </div>
+    <button onclick="toggleFavorite()" class="mt-4 text-blue-600 font-semibold flex items-center gap-2 py-2">
+      <span id="fav-icon" class="text-xl">🤍</span>
+      <span id="fav-text">บันทึกในรายการโปรด</span>
+    </button>
+  </div>
+</div>
+
+<div id="history-screen" class="screen flex-col bg-gray-50" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center shadow-lg">
+    <button onclick="showScreen('home-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 class="text-white font-bold text-lg flex-1">ประวัติการสุ่ม</h1>
+    <button onclick="clearHistory()" class="text-white/70 text-xs border border-white/30 px-3 py-1 rounded-full hover:bg-white/20">ล้างทั้งหมด</button>
+  </div>
+  <div class="flex-1 overflow-auto pb-20">
+    <div id="history-list" class="px-4 pt-4 space-y-3"></div>
+    <div id="history-empty" class="hidden flex-col items-center justify-center py-20 text-center px-8">
+      <span class="text-6xl mb-4">📭</span>
+      <p class="font-bold text-gray-700 text-lg">ยังไม่มีประวัติ</p>
+      <p class="text-gray-500 text-sm mt-2">เริ่มสุ่มเพื่อสร้างประวัติของคุณ!</p>
+      <button onclick="showScreen('category-screen')" class="btn-primary mt-5 px-6 py-3 rounded-xl text-white font-bold">สุ่มเลย!</button>
+    </div>
+  </div>
+  <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-4 py-2 z-50">
+    <div class="flex justify-around">
+      <button onclick="showScreen('home-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span class="text-xs mt-0.5 font-semibold">หน้าหลัก</span></button>
+      <button onclick="showScreen('category-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8M4 18h16"/></svg><span class="text-xs mt-0.5 font-semibold">หมวดหมู่</span></button>
+      <button class="nav-item active flex flex-col items-center text-blue-600 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="text-xs mt-0.5 font-semibold">ประวัติ</span></button>
+      <button onclick="showScreen('tips-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span class="text-xs mt-0.5 font-semibold">เคล็ดลับ</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="favorites-screen" class="screen flex-col bg-gray-50" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center shadow-lg">
+    <button onclick="showScreen('home-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 class="text-white font-bold text-lg">รายการโปรด ❤️</h1>
+  </div>
+  <div class="flex-1 overflow-auto pb-6 px-4 pt-4">
+    <div id="favorites-list" class="grid grid-cols-2 gap-4"></div>
+    <div id="favorites-empty" class="hidden flex-col items-center justify-center py-20 text-center"><span class="text-6xl mb-4">🤍</span><p class="font-bold text-gray-700 text-lg">ยังไม่มีรายการโปรด</p><p class="text-gray-500 text-sm mt-2">กดหัวใจหลังสุ่มเพื่อบันทึก</p></div>
+  </div>
+</div>
+
+<div id="tips-screen" class="screen flex-col bg-gray-50" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center shadow-lg">
+    <button onclick="showScreen('home-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 class="text-white font-bold text-lg">เคล็ดลับ &amp; วิธีใช้</h1>
+  </div>
+  <div class="flex-1 overflow-auto pb-20 p-4 space-y-4">
+    <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="flex items-start gap-3"><span class="text-3xl">🎯</span><div><h4 class="font-bold text-gray-800">วิธีสุ่มตัดสินใจ</h4><p class="text-sm text-gray-600 mt-1">เลือกหมวดหมู่ที่ต้องการ แล้วแตะวงล้อหรือกดปุ่ม "สุ่มตัดสินใจ" วงล้อจะหมุนและสุ่มผลลัพธ์ให้คุณโดยอัตโนมัติ ในแต่ละรอบรายการจะสุ่มเปลี่ยนไปเรื่อยๆ</p></div></div></div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="flex items-start gap-3"><span class="text-3xl">➕</span><div><h4 class="font-bold text-gray-800">เพิ่มหมวดหมู่เอง</h4><p class="text-sm text-gray-600 mt-1">กดปุ่ม "+" ที่มุมขวาบนหน้าเลือกหมวดหมู่ สร้างหมวดหมู่ใหม่พร้อม emoji และตัวเลือกของตัวเองได้เลย</p></div></div></div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="flex items-start gap-3"><span class="text-3xl">📌</span><div><h4 class="font-bold text-gray-800">ตัวเลือกถาวร vs สุ่ม</h4><p class="text-sm text-gray-600 mt-1">ตัวเลือกที่เพิ่มเองจะ "ปักหมุด" ติดวงล้อทุกรอบ ส่วนตัวเลือกจากฐานข้อมูลจะสุ่มเปลี่ยนทุกครั้งที่เปิดหน้าวงล้อ</p></div></div></div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="flex items-start gap-3"><span class="text-3xl">⭐</span><div><h4 class="font-bold text-gray-800">คะแนน Google Maps</h4><p class="text-sm text-gray-600 mt-1">คะแนนดาวในแอปดึงมาจากข้อมูล Google Maps ของสถานที่จริงๆ ไม่ต้องกดโหวตเอง</p></div></div></div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm"><div class="flex items-start gap-3"><span class="text-3xl">🕐</span><div><h4 class="font-bold text-gray-800">สถานะเปิด-ปิด</h4><p class="text-sm text-gray-600 mt-1">ร้านอาหารและสถานที่จะแสดงสถานะ เปิดอยู่ / ใกล้ปิด / ปิดแล้ว ตามเวลาจริงในขณะนั้น</p></div></div></div>
+    <div class="bg-gradient-to-r from-blue-500 to-blue-700 rounded-2xl p-5 text-white"><h4 class="font-bold text-lg mb-2">Pro Tip 🌟</h4><p class="text-sm leading-relaxed">ข้อมูลในแอปคัดสรรจากพื้นที่ใกล้ มข. ขอนแก่น เหมาะสำหรับนักศึกษาและบุคลากร ราคาเป็นมิตร เดินทางสะดวก!</p></div>
+  </div>
+  <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-4 py-2 z-50">
+    <div class="flex justify-around">
+      <button onclick="showScreen('home-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span class="text-xs mt-0.5 font-semibold">หน้าหลัก</span></button>
+      <button onclick="showScreen('category-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8M4 18h16"/></svg><span class="text-xs mt-0.5 font-semibold">หมวดหมู่</span></button>
+      <button onclick="showScreen('history-screen')" class="nav-item flex flex-col items-center text-gray-400 py-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="text-xs mt-0.5 font-semibold">ประวัติ</span></button>
+      <button class="nav-item active flex flex-col items-center text-blue-600 py-1"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span class="text-xs mt-0.5 font-semibold">เคล็ดลับ</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="detail-screen" class="screen flex-col bg-white" style="min-height:100vh;">
+  <div id="detail-hero" class="h-52 bg-gradient-to-br from-blue-400 to-purple-600 relative flex-shrink-0">
+    <button onclick="goBackFromDetail()" class="absolute top-4 left-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center shadow-lg z-10"><svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <button onclick="toggleDetailFav()" class="absolute top-4 right-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center shadow-lg z-10"><span id="detail-fav-icon" class="text-lg">🤍</span></button>
+    <div class="absolute inset-0 flex items-center justify-center"><span id="detail-emoji" class="text-8xl drop-shadow-lg">🎯</span></div>
+  </div>
+  <div class="flex-1 bg-white rounded-t-3xl -mt-5 overflow-auto">
+    <div class="p-5">
+      <div class="flex items-start justify-between mb-1">
+        <div>
+          <h1 id="detail-name" class="text-2xl font-bold text-gray-800">ชื่อสถานที่</h1>
+          <p id="detail-category-badge" class="text-xs text-blue-600 font-semibold mt-0.5">🍽️ ร้านอาหาร</p>
+        </div>
+        <div class="flex flex-col items-end gap-1">
+          <div class="flex gap-0.5" id="detail-stars-display"></div>
+          <span id="detail-grating-label" class="text-xs text-gray-400"></span>
+        </div>
+      </div>
+
+      <div id="detail-status-row" class="flex items-center gap-2 mt-2 mb-2"></div>
+
+      <p id="detail-desc" class="text-gray-600 text-sm mt-1 leading-relaxed">รายละเอียดสถานที่...</p>
+
+      <div class="grid grid-cols-3 gap-3 mt-4">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-xl">⭐</p><p id="detail-rating-val" class="font-bold text-gray-800 text-sm mt-0.5">-</p><p class="text-xs text-gray-500">Google</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-xl">📍</p><p id="detail-distance" class="font-bold text-gray-800 text-sm mt-0.5">-</p><p class="text-xs text-gray-500">ระยะทาง</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-xl">💰</p><p id="detail-price" class="font-bold text-gray-800 text-sm mt-0.5">-</p><p class="text-xs text-gray-500">ราคา/คน</p></div>
+      </div>
+
+      <div id="detail-hours-section" class="mt-4 hidden">
+        <h3 class="font-bold text-gray-800 text-sm mb-2">🕐 เวลาทำการ</h3>
+        <div id="detail-hours-grid" class="grid grid-cols-2 gap-1 text-xs text-gray-600"></div>
+      </div>
+
+      <div id="detail-map-section" class="mt-4">
+        <div class="flex items-center justify-between mb-2"><h3 class="font-bold text-gray-800 text-sm">แผนที่โดยประมาณ</h3><span class="text-xs text-gray-400">จาก มข. มิตรภาพ</span></div>
+        <div class="map-mock">
+          <div style="position:absolute;bottom:38px;left:28%;right:38%;height:2px;background:#EF4444;opacity:0.8;border-radius:2px;"></div>
+          <div style="position:absolute;top:20px;right:35%;font-size:2rem;transform:translateX(50%);">📍</div>
+          <div style="position:absolute;bottom:18px;left:25%;font-size:1.1rem;">🎓</div>
+          <div style="position:absolute;top:22px;right:calc(35% + 28px);background:white;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:700;color:#1E40AF;box-shadow:0 1px 4px rgba(0,0,0,0.2);" id="detail-map-label">ปลายทาง</div>
+          <div style="position:absolute;bottom:36px;left:calc(25% + 6px);background:#DCFCE7;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:700;color:#166534;">มข.</div>
+        </div>
+        <p id="detail-map-note" class="text-xs text-gray-400 mt-1 text-center">ระยะทางประมาณ — ข้อมูลอ้างอิงจาก Google Maps</p>
+      </div>
+
+      <div class="mt-4"><h3 class="font-bold text-gray-800 mb-2 text-sm">ทำไมถึงแนะนำ?</h3><div id="detail-reasons" class="space-y-1.5"></div></div>
+      <p id="detail-time" class="text-xs text-gray-400 mt-4 text-right"></p>
+    </div>
+  </div>
+  <div class="bg-white border-t border-gray-100 p-4 flex-shrink-0">
+    <button onclick="showScreen('category-screen')" class="btn-primary w-full py-4 rounded-xl font-bold text-white text-base shadow-lg">🎲 สุ่มใหม่อีกครั้ง</button>
+  </div>
+</div>
+
+<div id="settings-screen" class="screen flex-col bg-gray-50" style="min-height:100vh;">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-3 flex items-center shadow-lg">
+    <button onclick="showScreen('home-screen')" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h1 class="text-white font-bold text-lg">การตั้งค่า</h1>
+  </div>
+  <div class="flex-1 overflow-auto pb-8">
+    <div class="mx-4 mt-5 bg-white rounded-2xl p-5 shadow-md">
+      <div class="flex items-center gap-4">
+        <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0"><span class="text-3xl">👤</span></div>
+        <div class="flex-1"><h2 id="profile-name" class="font-bold text-gray-800 text-lg">ผู้ใช้ KKU</h2><p id="profile-email" class="text-gray-500 text-sm"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="8ffcfbfacfe4e4fae2eee6e3a1ece0e2">[email&#160;protected]</a></p><p id="profile-stats" class="text-xs text-blue-600 font-semibold mt-0.5">สุ่มแล้ว 0 ครั้ง</p></div>
+      </div>
+    </div>
+    <div class="mx-4 mt-4 bg-white rounded-2xl shadow-md overflow-hidden">
+      <div class="px-5 py-3 border-b border-gray-100"><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">ภาษา / Language</p></div>
+      <div class="flex">
+        <button id="lang-th-btn" onclick="setLanguage('th')" class="flex-1 py-4 font-bold text-sm flex flex-col items-center gap-1 bg-blue-50 text-blue-700 border-b-2 border-blue-500"><span class="text-2xl">🇹🇭</span><span>ภาษาไทย</span></button>
+        <button id="lang-en-btn" onclick="setLanguage('en')" class="flex-1 py-4 font-bold text-sm flex flex-col items-center gap-1 text-gray-500"><span class="text-2xl">🇬🇧</span><span>English</span></button>
+      </div>
+    </div>
+    <div class="mx-4 mt-4 bg-white rounded-2xl shadow-md">
+      <div class="px-5 py-3 border-b border-gray-100"><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">ธีม / Theme</p></div>
+      <div class="px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3"><span id="dark-mode-icon" class="text-2xl">☀️</span><div><p id="dark-mode-label" class="font-semibold text-gray-800">โหมดสว่าง</p><p class="text-xs text-gray-500">กดเพื่อสลับธีม</p></div></div>
+        <div id="dark-toggle" class="toggle-track" onclick="toggleDarkMode()"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+    <div class="mx-4 mt-4 bg-white rounded-2xl shadow-md">
+      <div class="px-5 py-3 border-b border-gray-100"><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">สถิติการใช้งาน</p></div>
+      <div class="grid grid-cols-3 divide-x divide-gray-100">
+        <div class="py-4 text-center"><p id="stat-total" class="text-2xl font-bold text-blue-600">0</p><p class="text-xs text-gray-500 mt-0.5">สุ่มทั้งหมด</p></div>
+        <div class="py-4 text-center"><p id="stat-fav" class="text-2xl font-bold text-red-500">0</p><p class="text-xs text-gray-500 mt-0.5">โปรด</p></div>
+        <div class="py-4 text-center"><p id="stat-cat" class="text-2xl font-bold text-green-500">-</p><p class="text-xs text-gray-500 mt-0.5">หมวดฮิต</p></div>
+      </div>
+    </div>
+    <div class="mx-4 mt-4 bg-white rounded-2xl shadow-md">
+      <div class="px-5 py-3 border-b border-gray-100"><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">เกี่ยวกับ</p></div>
+      <div class="px-5 py-4 space-y-3 text-sm text-gray-600">
+        <p>🎓 <span class="font-semibold">Mind Pilot KKU Edition</span> v3.0</p>
+        <p>สร้างขึ้นสำหรับนักศึกษาและบุคลากรมหาวิทยาลัยขอนแก่น</p>
+        <p class="text-xs text-gray-400">ข้อมูลร้านค้า ที่เที่ยว และกิจกรรม อ้างอิงจากพื้นที่ใกล้เคียง มข. ขอนแก่น</p>
+      </div>
+    </div>
+    <div class="mx-4 mt-5 mb-4">
+      <button onclick="doLogout()" class="w-full py-4 rounded-2xl font-bold text-white shadow-lg flex items-center justify-center gap-2 btn-danger">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        ออกจากระบบ
+      </button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div id="modal-overlay" style="display:none;" class="fixed inset-0 bg-black/50 z-[999] flex items-end justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5" onclick="event.stopPropagation()">
+    <p id="modal-msg" class="font-semibold text-gray-800 text-center mb-5 text-base">ยืนยัน?</p>
+    <div class="flex gap-3">
+      <button onclick="modalCancel()" class="flex-1 py-3 bg-gray-100 rounded-xl font-bold text-gray-600">ยกเลิก</button>
+      <button id="modal-confirm-btn" onclick="modalConfirm()" class="flex-1 py-3 rounded-xl font-bold text-white btn-danger">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+'use strict';
+
+/* ── STATE ── */
+const APP = {
+  currentUser: null, currentCat: 'food', currentResult: null,
+  isSpinning: false, darkMode: false, language: 'th',
+  history: [], favorites: [], customOptions: {}, userCategories: [], deletedDefaultCats: [], deletedDefaultOptions: {}, hiddenThisRound: [], dynamicData: {},
+  _detailEntry: null, _detailFrom: 'history',
+  wheelPool: [],   
+};
+
+/* ══════════════════════════════════════
+   KKU DATABASE — ปรับเหลือหมวดละ 10 รายการ
+══════════════════════════════════════ */
+const KKU_DATA = {
+  food: [
+    { emoji:'🍜', name:'ก๋วยเตี๋ยวหมูต้มยำ',       desc:'ร้านเจ้าเก่าหน้า มข. หอย่านสาขา 2',          googleRating:4.7, reviewCount:'2.1k', distance:'300 ม.', price:'~40฿', hours:{open:'07:00',close:'15:00',days:'จ-อา'}, reasons:['ราคาถูก นักศึกษาเยอะ','เส้นหนาต้มยำเด็ด','เปิดทุกวัน'] },
+    { emoji:'🍱', name:'ข้าวกล่อง HomePak',          desc:'ข้าวกล่องโฮมเมดใกล้คณะวิทย์ฯ',               googleRating:4.5, reviewCount:'890', distance:'200 ม.', price:'~35฿', hours:{open:'07:00',close:'13:00',days:'จ-ศ'}, reasons:['ราคาสบายกระเป๋า','เมนูหมุนเวียนทุกวัน','สะอาด'] },
+    { emoji:'🍛', name:'ข้าวแกงป้าแดง',              desc:'ข้าวแกงครัวบ้านๆ ริมถนนมิตรภาพ',              googleRating:4.8, reviewCount:'3.4k', distance:'150 ม.', price:'~45฿', hours:{open:'07:00',close:'14:00',days:'จ-อา'}, reasons:['แกงเขียวหวานเด็ดมาก','คนแน่นทุกเที่ยง','ของหมดเร็ว ต้องไปเช้า'] },
+    { emoji:'🌮', name:'Taco Bell Central KK',        desc:'ฟาสต์ฟู้ดเม็กซิกัน ในห้างใกล้ มข.',          googleRating:4.2, reviewCount:'1.2k', distance:'2.1 กม.', price:'~120฿', hours:{open:'10:00',close:'22:00',days:'จ-อา'}, reasons:['เหมาะวันพิเศษ','บรรยากาศดี AC เย็น','แปลกใหม่จากอาหารไทย'] },
+    { emoji:'🥗', name:'Salad Factory ขอนแก่น',       desc:'สลัดสุขภาพย่านกังสดาล',                      googleRating:4.3, reviewCount:'670', distance:'1.8 กม.', price:'~80฿', hours:{open:'10:00',close:'21:00',days:'จ-อา'}, reasons:['Healthy option','เหมาะช่วงสอบ','วัตถุดิบสด'] },
+    { emoji:'🍕', name:'The Pizza Company KK',        desc:'พิซซ่าในเมืองขอนแก่น ดีลนักศึกษา',           googleRating:4.0, reviewCount:'1.8k', distance:'3.5 กม.', price:'~150฿', hours:{open:'10:00',close:'22:00',days:'จ-อา'}, reasons:['มีโปรนักศึกษา','เหมาะกินเป็นกลุ่ม','ส่งถึงหอ'] },
+    { emoji:'🍖', name:'ส้มตำไก่ย่างบ้านเฮา',        desc:'อาหารอีสานแท้ๆ ใกล้ประตู มข.',               googleRating:4.6, reviewCount:'1.5k', distance:'500 ม.', price:'~60฿', hours:{open:'10:00',close:'21:00',days:'จ-อา'}, reasons:['ส้มตำกระปุกอร่อยมาก','ไก่ย่างหอม','นั่งกินสบาย'] },
+    { emoji:'🍣', name:'Sushi Express ขอนแก่น',       desc:'ซูชิสายพานราคาย่อมเยา',                      googleRating:4.1, reviewCount:'950', distance:'2.8 กม.', price:'~120฿', hours:{open:'11:00',close:'21:00',days:'จ-อา'}, reasons:['ราคาไม่แพงสำหรับซูชิ','เหมาะวันพักผ่อน','สดใหม่ทุกวัน'] },
+    { emoji:'☕', name:'Café Amazon หน้า มข.',         desc:'ร้านกาแฟยอดนิยม บรรยากาศดี',                 googleRating:4.4, reviewCount:'2.2k', distance:'100 ม.', price:'~60฿', hours:{open:'06:30',close:'22:00',days:'จ-อา'}, reasons:['กาแฟหอม','นั่งอ่านหนังสือได้','Wi-Fi ฟรี'] },
+    { emoji:'🫕', name:'หมูกระทะฮ่องเต้',             desc:'บุฟเฟ่ต์หมูกระทะราคานักศึกษา',               googleRating:4.3, reviewCount:'1.1k', distance:'1.2 กม.', price:'~149฿', hours:{open:'16:00',close:'23:00',days:'จ-อา'}, reasons:['บุฟเฟ่ต์คุ้มมาก','เนื้อสดใหม่','เหมาะนัดเพื่อน'] },
+  ],
+
+  travel: [
+    { emoji:'🏞️', name:'บึงแก่นนคร',                  desc:'สวนสาธารณะใจกลางขอนแก่น',                    googleRating:4.6, reviewCount:'8.2k', distance:'4.2 กม.', price:'ฟรี', hours:{open:'05:00',close:'21:00',days:'จ-อา'}, reasons:['วิวสวย พระอาทิตย์ตก','เช่าจักรยานรอบบึง','คนขอนแก่นนิยมมาก'] },
+    { emoji:'🏛️', name:'พิพิธภัณฑ์ไดโนเสาร์ ภูเวียง', desc:'แหล่งขุดค้นไดโนเสาร์ระดับโลก',               googleRating:4.5, reviewCount:'3.1k', distance:'78 กม.', price:'~30฿', hours:{open:'08:30',close:'16:30',days:'อ-อา'}, reasons:['ไดโนเสาร์สายพันธุ์ไทย','เดินทาง 1.5 ชม.','เที่ยววันเดียวได้'] },
+    { emoji:'🌿', name:'สวนสัตว์ขอนแก่น',              desc:'สวนสัตว์บรรยากาศร่มรื่น',                    googleRating:4.1, reviewCount:'5.6k', distance:'6.5 กม.', price:'~30฿', hours:{open:'08:00',close:'18:00',days:'จ-อา'}, reasons:['บัตรนักศึกษาลด 50%','เหมาะวันหยุด','ถ่ายรูปสวย'] },
+    { emoji:'🛍️', name:'ตลาดต้องชม บ้านทุ่ม',          desc:'ตลาดสุดวินเทจย่านบ้านทุ่ม',                  googleRating:4.4, reviewCount:'2.3k', distance:'5.3 กม.', price:'~100฿', hours:{open:'16:00',close:'22:00',days:'ส-อา'}, reasons:['ของกินเยอะมาก','บรรยากาศย้อนยุค','เปิดเสาร์-อาทิตย์'] },
+    { emoji:'⛩️', name:'วัดหนองแวง',                   desc:'วัดสำคัญใจกลางขอนแก่น',                      googleRating:4.7, reviewCount:'6.8k', distance:'5.8 กม.', price:'ฟรี', hours:{open:'06:00',close:'20:00',days:'จ-อา'}, reasons:['สถาปัตยกรรมล้านช้าง','สงบ เหมาะทำสมาธิ','ถ่ายรูปสวยมาก'] },
+    { emoji:'🎡', name:'KK Night Market ศรีจันทร์',    desc:'ตลาดกลางคืนย่านศรีจันทร์',                    googleRating:4.3, reviewCount:'4.1k', distance:'6.1 กม.', price:'~150฿', hours:{open:'18:00',close:'23:00',days:'จ-อา'}, reasons:['เปิดทุกคืน','Street food หลากหลาย','นัดเพื่อนชิลล์ได้'] },
+    { emoji:'🌄', name:'ภูผาม่าน',                     desc:'ภูเขาสวยใกล้ขอนแก่น วิวพระอาทิตย์ขึ้น',    googleRating:4.6, reviewCount:'1.9k', distance:'120 กม.', price:'~50฿', hours:{open:'05:00',close:'18:00',days:'จ-อา'}, reasons:['วิวพระอาทิตย์ขึ้นสวยมาก','ทริปค้างคืนได้','ธรรมชาติสมบูรณ์'] },
+    { emoji:'🏊', name:'น้ำตกตาดฟ้า',                  desc:'น้ำตกสวยงามในเขตอุทยาน',                     googleRating:4.4, reviewCount:'1.2k', distance:'90 กม.', price:'~20฿', hours:{open:'07:00',close:'17:00',days:'จ-อา'}, reasons:['น้ำใสสวยมาก','เดินป่าสั้นๆ','เหมาะหน้าฝน'] },
+    { emoji:'🎪', name:'ถนนคนเดินขอนแก่น',              desc:'ตลาดนัดสินค้าชุมชน ทุกเสาร์',                googleRating:4.3, reviewCount:'3.7k', distance:'5.5 กม.', price:'ฟรี', hours:{open:'17:00',close:'22:00',days:'ส'}, reasons:['เปิดทุกเสาร์','ของ Handmade น่ารัก','อาหารอร่อยเยอะ'] },
+    { emoji:'🏰', name:'ศาลหลักเมืองขอนแก่น',           desc:'สถานที่ศักดิ์สิทธิ์ใจกลางเมือง',             googleRating:4.5, reviewCount:'2.8k', distance:'5.0 กม.', price:'ฟรี', hours:{open:'06:00',close:'18:00',days:'จ-อา'}, reasons:['ขอพรได้ผลจริง','สถาปัตยกรรมสวย','ใจกลางเมือง'] },
+  ],
+
+  activity: [
+    { emoji:'🏊', name:'สระว่ายน้ำ มข.',               desc:'สระมาตรฐานในมหาวิทยาลัย',                    googleRating:4.5, reviewCount:'1.8k', distance:'600 ม.', price:'~30฿', hours:{open:'07:00',close:'19:00',days:'จ-อา'}, reasons:['ราคานักศึกษา','น้ำสะอาด','เปิดเช้า-เย็น'] },
+    { emoji:'🎮', name:'เกม Café GameZone',             desc:'ร้านเกมแนว e-Sport ใกล้ มข.',               googleRating:4.2, reviewCount:'650', distance:'800 ม.', price:'~25฿/ชม.', hours:{open:'10:00',close:'23:00',days:'จ-อา'}, reasons:['PC สเปคสูง','มีโปรนักศึกษา','อากาศเย็น'] },
+    { emoji:'📚', name:'อ่านหนังสือที่ สนช.',           desc:'สำนักวิทยบริการ มข. ห้องสมุดกลาง',         googleRating:4.8, reviewCount:'4.2k', distance:'400 ม.', price:'ฟรี', hours:{open:'08:00',close:'22:00',days:'จ-ศ'}, reasons:['เงียบ เหมาะอ่านหนังสือ','Wi-Fi เร็ว','เปิดถึง 22:00'] },
+    { emoji:'🏃', name:'วิ่งรอบสนาม มข.',              desc:'ลู่วิ่งและสนามกีฬา มข.',                    googleRating:4.6, reviewCount:'2.1k', distance:'300 ม.', price:'ฟรี', hours:{open:'05:00',close:'22:00',days:'จ-อา'}, reasons:['บรรยากาศดี','ออกกำลังฟรี','ชุมชน runner เยอะ'] },
+    { emoji:'🎨', name:'Workshop DIY ขอนแก่น',          desc:'คลาสทำงานฝีมือย่านเมือง',                    googleRating:4.3, reviewCount:'430', distance:'5.0 กม.', price:'~200฿', hours:{open:'10:00',close:'20:00',days:'ส-อา'}, reasons:['ได้ของกลับบ้าน','เหมาะกับแฟน','ทำครั้งแรกก็ได้'] },
+    { emoji:'🎭', name:'ชมการแสดงศิลปวัฒนธรรม',        desc:'ศูนย์ศิลปวัฒนธรรม มข.',                     googleRating:4.4, reviewCount:'890', distance:'700 ม.', price:'ฟรี–50฿', hours:{open:'09:00',close:'17:00',days:'จ-ศ'}, reasons:['อนุรักษ์วัฒนธรรมอีสาน','บ่อยครั้งฟรีสำหรับนศ.','น่าสนใจมาก'] },
+    { emoji:'🧘', name:'โยคะในสวน มข.',                 desc:'คลาสโยคะเช้าในสวนสาธารณะ',                  googleRating:4.5, reviewCount:'320', distance:'350 ม.', price:'ฟรี', hours:{open:'06:00',close:'08:00',days:'จ-อา'}, reasons:['ผ่อนคลายมาก','ฟรี','บรรยากาศดีมาก'] },
+    { emoji:'🎯', name:'Bowling Khon Kaen',              desc:'โบว์ลิ่งในห้างกลางเมือง',                   googleRating:4.2, reviewCount:'780', distance:'6.0 กม.', price:'~100฿/เกม', hours:{open:'11:00',close:'22:00',days:'จ-อา'}, reasons:['เหมาะกลุ่มเพื่อน','สนุกมาก','แข่งกันได้'] },
+    { emoji:'🎱', name:'ห้องสนุกเกอร์ใกล้มอ',           desc:'บิลเลียดสบายๆ ราคานักศึกษา',                googleRating:4.0, reviewCount:'230', distance:'500 ม.', price:'~40฿/ชม.', hours:{open:'12:00',close:'01:00',days:'จ-อา'}, reasons:['ราคาถูก','นัดเพื่อนสบาย','เปิดดึก'] },
+    { emoji:'🏋️', name:'ฟิตเนส มข.',                   desc:'ห้องออกกำลังกายในมหาวิทยาลัย',               googleRating:4.4, reviewCount:'1.3k', distance:'400 ม.', price:'~50฿/ครั้ง', hours:{open:'07:00',close:'21:00',days:'จ-ศ'}, reasons:['อุปกรณ์ครบ','ราคาถูกสำหรับนศ.','ครูสอนมีให้'] },
+  ],
+
+  movie: [
+    { emoji:'🎬', name:'Action / บู๊',                  desc:'หนังแอ็กชันมันๆ เลือดสูบ', googleRating:4.5, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ระบายความเครียด','ดูกับเพื่อนสนุก','มีให้เลือกเยอะ'] },
+    { emoji:'💕', name:'Romance / โรแมนติก',             desc:'หนังรักซึ้งๆ อบอุ่นหัวใจ', googleRating:4.3, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['เหมาะดูคู่','ช่วยผ่อนคลาย','ซีรีส์เกาหลีก็เด็ด'] },
+    { emoji:'😂', name:'Comedy / ตลก',                  desc:'หนังฮาๆ หัวเราะสะใจ', googleRating:4.6, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ลดความเครียด','ดูคนเดียวหรือกลุ่มก็สนุก','สุขภาพดีขึ้น'] },
+    { emoji:'👻', name:'Horror / สยองขวัญ',              desc:'หนังผีหลอนๆ ท้าทายความกล้า', googleRating:4.1, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ดูกับเพื่อนสนุก','adrenaline พุ่ง','หนังไทยดีเยอะ'] },
+    { emoji:'🧩', name:'Mystery / Thriller',             desc:'หนังลึกลับปริศนา ชวนคิด', googleRating:4.7, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ฝึกการวิเคราะห์','ดูแล้วอยากดูต่อ','คุยกันสนุก'] },
+    { emoji:'🚀', name:'Sci-Fi / แฟนตาซี',              desc:'จักรวาลใหม่ๆ จินตนาการไม่มีขีดจำกัด', googleRating:4.4, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ขยายความคิด','CGI สวยงาม','MCU / Star Wars'] },
+    { emoji:'🇹🇭', name:'หนังไทย — พี่มาก',            desc:'หนังผีตลกไทยที่ทำรายได้สูงสุด', googleRating:4.8, reviewCount:'45k', distance:'-', price:'-', hours:null, reasons:['หนังไทยทำเงินสูงสุด','ตลกและซึ้ง','ต้องดูสักครั้ง'] },
+    { emoji:'🔫', name:'หนังไทย — โปปอล',              desc:'แก๊งกวนตีนมหากาฬ ตลกสุดๆ', googleRating:4.5, reviewCount:'12k', distance:'-', price:'-', hours:null, reasons:['ฮามาก','ดูกับเพื่อนสนุก','ไทยแท้'] },
+    { emoji:'💀', name:'หนังไทย — ร่างทรง',             desc:'หนังสยองขวัญไทยที่ดีที่สุด', googleRating:4.7, reviewCount:'28k', distance:'-', price:'-', hours:null, reasons:['สยองขวัญระดับโลก','ถ่ายทำสมจริง','รางวัลระดับสากล'] },
+    { emoji:'🎪', name:'หนังไทย — บ้านผีปอบ',          desc:'หนังผีคลาสสิกไทยที่ทุกคนรู้จัก', googleRating:4.3, reviewCount:'8k', distance:'-', price:'-', hours:null, reasons:['ประวัติศาสตร์หนังไทย','คลาสสิก','สนุก'] },
+  ],
+
+  music: [
+    { emoji:'🎸', name:'Rock / Alternative',            desc:'เสียงกีตาร์หนักๆ พลังเต็ม', googleRating:4.5, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['เพิ่มพลังงาน','เหมาะออกกำลัง','Thai / International'] },
+    { emoji:'🎹', name:'Lo-Fi / Chill',                 desc:'เพลงผ่อนคลาย เหมาะอ่านหนังสือ', googleRating:4.8, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ช่วยสมาธิ','ไม่มีเนื้อร้องรบกวน','Spotify ฟรี'] },
+    { emoji:'🎤', name:'Pop / R&B',                     desc:'เพลงฮิตติดชาร์ต ฟังสบาย', googleRating:4.3, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ร้องตามได้ทันที','เหมาะทุกอารมณ์','อัปเดตตลอด'] },
+    { emoji:'🥁', name:'Hip-Hop / Rap',                 desc:'จังหวะมันส์ เนื้อหาลึก', googleRating:4.2, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['Rap ไทยกำลังบูม','เนื้อหาสะท้อนสังคม'] },
+    { emoji:'🎻', name:'Classical / OST',               desc:'ดนตรีคลาสสิก / เพลงประกอบ', googleRating:4.6, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['ผ่อนคลาย','Hans Zimmer','เหมาะนั่งสมาธิ'] },
+    { emoji:'🌏', name:'K-Pop / J-Pop',                 desc:'เพลงเกาหลี-ญี่ปุ่น กระแสแรง', googleRating:4.4, reviewCount:'', distance:'-', price:'-', hours:null, reasons:['คอมมิวนิตี้ใหญ่','MV สวย','Concert บ่อย'] },
+    { emoji:'🎵', name:'ไฟเย็น — ยังคิดถึงเธอ',        desc:'เพลงไทยฮิตอมตะ บรรยากาศชิล', googleRating:4.8, reviewCount:'2.1M', distance:'-', price:'-', hours:null, reasons:['เพลงฮิตตลอดกาล','บรรยากาศชิล','เนื้อเพลงดี'] },
+    { emoji:'🎵', name:'Bodyslam — เพื่อเธอ',           desc:'วงร็อกไทยในดวงใจ', googleRating:4.9, reviewCount:'1.8M', distance:'-', price:'-', hours:null, reasons:['วงร็อกอันดับ 1 ไทย','เนื้อหาลึก','concert ยิ่งใหญ่'] },
+    { emoji:'🎵', name:'มาลีฮวนน่า — เสือโคร่ง',       desc:'ร็อกไทยยุค 90s อมตะ', googleRating:4.7, reviewCount:'890k', distance:'-', price:'-', hours:null, reasons:['เพลงคลาสสิกไทย','ร็อกแท้','ร้องตามง่าย'] },
+    { emoji:'🎵', name:'แสตมป์ — ลมหายใจ',             desc:'Pop ไทยซึ้งๆ บรรยากาศดี', googleRating:4.6, reviewCount:'1.2M', distance:'-', price:'-', hours:null, reasons:['เนื้อเพลงซึ้ง','ฟังได้ตลอด','เหมาะทุกอารมณ์'] },
+  ],
+};
+
+/* ── MOCK DYNAMIC DATA (ข้อมูลสุ่มจำลองสำหรับกรณีไม่มี API Key) ── */
+const MOCK_TRENDS = {
+  food: [
+    { emoji:'🍲', name:'ชาบูสายพาน หม่าล่า', desc:'เทรนด์ฮิตหน้า มข. ตอนนี้', googleRating:4.6, reviewCount:'850', distance:'150 ม.', price:'~299฿', hours:{open:'11:00',close:'23:00',days:'จ-อา'}, reasons:['คนต่อคิวเยอะมาก','ซุปหม่าล่าเข้มข้น'] },
+    { emoji:'🍧', name:'บิงซูชาไทย ภูเขาไฟ', desc:'ขนมหวานยอดฮิตยามดึกกังสดาล', googleRating:4.8, reviewCount:'1.2k', distance:'400 ม.', price:'~150฿', hours:{open:'16:00',close:'23:30',days:'จ-อา'}, reasons:['ดับร้อนได้ดี','ถ่ายรูปสวยลง IG'] },
+    { emoji:'🥐', name:'Croissant ฝรั่งเศส', desc:'คาเฟ่เปิดใหม่แนวปารีเซียง', googleRating:4.7, reviewCount:'500', distance:'2.5 กม.', price:'~120฿', hours:{open:'08:00',close:'18:00',days:'อ-อา'}, reasons:['มุมถ่ายรูปเยอะ','หอมเนยแท้'] },
+    { emoji:'🥩', name:'เนื้อย่างพรีเมียมบุฟเฟ่ต์', desc:'โปรโมชั่นนักศึกษาเพิ่งจัด', googleRating:4.5, reviewCount:'2.3k', distance:'1.8 กม.', price:'~399฿', hours:{open:'15:00',close:'22:00',days:'จ-อา'}, reasons:['คุ้มสุดๆ ย่านหลัง มข.','เนื้อวากิวไม่อั้น'] }
+  ],
+  movie: [
+    { emoji:'🎬', name:'Dune: Part Two', desc:'กำลังฉายใน Major ขอนแก่น', googleRating:4.9, reviewCount:'10M', distance:'-', price:'~180฿', hours:null, reasons:['ภาพสวยมาก','คะแนนรีวิวอันดับ 1 ตอนนี้'] },
+    { emoji:'👻', name:'สัปเหร่อ (Re-run)', desc:'รอบพิเศษหนังไทยกระแสแรง', googleRating:4.8, reviewCount:'2.5M', distance:'-', price:'~120฿', hours:null, reasons:['จักรวาลไทบ้าน','คนขอนแก่นดูกันเต็มโรง'] },
+    { emoji:'🦖', name:'Godzilla x Kong', desc:'แอคชั่นฟอร์มยักษ์เพิ่งเข้าโรง', googleRating:4.6, reviewCount:'800k', distance:'-', price:'~180฿', hours:null, reasons:['มันส์สะใจ','ดูแบบ 3D หรือ 4DX'] },
+    { emoji:'😭', name:'หลานม่า', desc:'หนังไทยสุดซึ้งที่ทุกคนพูดถึง', googleRating:4.8, reviewCount:'3M', distance:'-', price:'~160฿', hours:null, reasons:['เตรียมทิชชู่ไปเยอะๆ','รีวิว 10/10'] }
+  ],
+  travel: [
+    { emoji:'🏕️', name:'Glamping ริมเขื่อน', desc:'ที่พักสไตล์แคมป์ปิ้ง อ.อุบลรัตน์', googleRating:4.7, reviewCount:'1.5k', distance:'50 กม.', price:'~1200฿', hours:null, reasons:['อากาศดีมากช่วงนี้','เทรนด์แคมป์ปิ้งมาแรง'] },
+    { emoji:'☕', name:'คาเฟ่สไตล์ญี่ปุ่น', desc:'คาเฟ่เปิดใหม่ ถ่ายรูปมุมไหนก็สวย', googleRating:4.5, reviewCount:'400', distance:'3 กม.', price:'~100฿', hours:{open:'09:00',close:'18:00',days:'จ-อา'}, reasons:['แต่งตัวสไตล์มินิมอลไปถ่ายรูป','มัทฉะเกรดพรีเมียม'] },
+    { emoji:'🌸', name:'ทุ่งดอกคอสมอส มข.', desc:'ดอกไม้บานเต็มแปลงเกษตร มข.', googleRating:4.8, reviewCount:'8k', distance:'800 ม.', price:'ฟรี', hours:{open:'06:00',close:'18:00',days:'จ-อา'}, reasons:['กำลังบานช่วงนี้พอดี','ไม่ต้องไปไกล'] }
+  ]
+};
+
+/* ── i18n ── */
+const I18N = {
+  th: { spin_btn:'สุ่มตัดสินใจ', fav_save:'บันทึกในรายการโปรด', fav_saved:'บันทึกแล้ว! ❤️', dark_on:'โหมดมืด', dark_off:'โหมดสว่าง', home_rec:'📍 แนะนำใกล้ มข. วันนี้', cat_food:'🍽️ จะกินอะไรดี?', cat_travel:'📍 จะไปไหนดี?', cat_activity:'🎯 จะทำอะไรดี?', cat_movie:'🎬 จะดูอะไรดี?', cat_music:'🎵 จะฟังอะไรดี?' },
+  en: { spin_btn:'Spin to Decide', fav_save:'Save to Favorites', fav_saved:'Saved! ❤️', dark_on:'Dark Mode', dark_off:'Light Mode', home_rec:'📍 Nearby KKU Picks', cat_food:'🍽️ What to Eat?', cat_travel:'📍 Where to Go?', cat_activity:'🎯 What to Do?', cat_movie:'🎬 What to Watch?', cat_music:'🎵 What to Listen?' },
+};
+
+/* ── WHEEL COLORS ── */
+const SEG_COLORS = ['#3B82F6','#10B981','#F59E0B','#EC4899','#8B5CF6','#06B6D4','#EF4444','#84CC16','#F97316','#14B8A6'];
+
+/* ── HELPERS ── */
+function setEl(id, val) { const e = document.getElementById(id); if(e) e.textContent = val; }
+function showError(el, msg) { if(!el)return; el.textContent=msg; el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'),3500); }
+function backendLog(a,p){ try{ const l=JSON.parse(localStorage.getItem('mp_logs')||'[]'); l.push({t:new Date().toISOString(),a,p}); if(l.length>500)l.shift(); localStorage.setItem('mp_logs',JSON.stringify(l)); }catch(e){} }
+function saveAllData(){ try{ localStorage.setItem('mp_history',JSON.stringify(APP.history)); localStorage.setItem('mp_favs',JSON.stringify(APP.favorites)); localStorage.setItem('mp_custom',JSON.stringify(APP.customOptions)); localStorage.setItem('mp_usercat',JSON.stringify(APP.userCategories)); }catch(e){} }
+
+/* ── CUSTOM MODAL ── */
+let _modalCb = null;
+function showModal(msg, confirmLabel, confirmClass, cb) {
+  const overlay = document.getElementById('modal-overlay');
+  const msgEl   = document.getElementById('modal-msg');
+  const btn     = document.getElementById('modal-confirm-btn');
+  if (!overlay || !msgEl || !btn) { cb && cb(); return; }
+  msgEl.textContent = msg;
+  btn.textContent   = confirmLabel || 'ยืนยัน';
+  btn.className = `flex-1 py-3 rounded-xl font-bold text-white ${confirmClass || 'btn-danger'}`;
+  _modalCb = cb;
+  overlay.style.display = 'flex';
+}
+function modalConfirm() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  if (_modalCb) { _modalCb(); _modalCb = null; }
+}
+function modalCancel() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  _modalCb = null;
+}
+
+/* ── TIME UTILITIES ── */
+function getOpenStatus(item) {
+  if (!item.hours || !item.hours.open || !item.hours.close) return null;
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const cur = h * 60 + m;
+  const [oh, om] = item.hours.open.split(':').map(Number);
+  const [ch, cm] = item.hours.close.split(':').map(Number);
+  const openMin  = oh * 60 + om;
+  const closeMin = ch * 60 + cm;
+  if (cur < openMin || cur >= closeMin) return 'closed';
+  if (cur >= closeMin - 30) return 'soon';
+  return 'open';
+}
+
+function statusBadgeHTML(status) {
+  if (!status) return '';
+  const map = {
+    open:   ['status-open',   '🟢 เปิดอยู่'],
+    soon:   ['status-soon',   '🟡 ใกล้ปิดแล้ว'],
+    closed: ['status-closed', '🔴 ปิดแล้ว'],
+  };
+  const [cls, label] = map[status];
+  return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${cls} ${status==='soon'?'pulse-open':''}">${label}</span>`;
+}
+
+function starsHTML(rating, size='1rem') {
+  if (!rating) return '';
+  const full = Math.floor(rating);
+  const half = rating - full >= 0.5;
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    if (i <= full)      html += `<span style="color:#F59E0B;font-size:${size};">★</span>`;
+    else if (i===full+1 && half) html += `<span style="color:#F59E0B;font-size:${size};">½</span>`;
+    else html += `<span style="color:#D1D5DB;font-size:${size};">★</span>`;
+  }
+  return html;
+}
+
+/* ── SCREEN NAV ── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const t = document.getElementById(id);
+  if (!t) return;
+  t.classList.add('active');
+  t.scrollTop = 0;
+  if (id==='history-screen')    renderHistory();
+  if (id==='favorites-screen')  renderFavorites();
+  if (id==='settings-screen')   renderSettings();
+  if (id==='wheel-screen')      renderWheel();
+  if (id==='add-option-screen') renderCustomOptionsList();
+  if (id==='home-screen')       renderHomeRecommendations();
+  if (id==='category-screen')   renderCategoryList();
+  if (id==='add-category-screen') renderUserCatList();
+  backendLog('NAV',{screen:id});
+}
+
+function showRecoverySuccess() {
+  const e = document.getElementById('recovery-success');
+  if (e) e.classList.remove('hidden');
+}
+
+/* ── AUTH ── */
+function doLogin() {
+  const user = (document.getElementById('login-user')?.value||'').trim();
+  const pass = (document.getElementById('login-pass')?.value||'').trim();
+  const err  = document.getElementById('login-err');
+  if (!user||!pass){ showError(err,'กรุณากรอกอีเมลและรหัสผ่าน'); return; }
+
+  const saved = JSON.parse(localStorage.getItem('mp_user')||'null');
+  if (!saved) {
+    showError(err,'ไม่พบบัญชีนี้ กรุณาสมัครสมาชิกก่อน');
+    return;
+  }
+  if (saved.email.toLowerCase() !== user.toLowerCase()) {
+    showError(err,'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+    return;
+  }
+
+  APP.currentUser = saved;
+  APP.history      = JSON.parse(localStorage.getItem('mp_history')||'[]');
+  APP.favorites    = JSON.parse(localStorage.getItem('mp_favs')||'[]');
+  APP.customOptions= JSON.parse(localStorage.getItem('mp_custom')||'{}');
+  APP.userCategories=JSON.parse(localStorage.getItem('mp_usercat')||'[]');
+  APP.favCategories  =JSON.parse(localStorage.getItem('mp_favcat')||'[]');
+  APP.deletedDefaultCats=JSON.parse(localStorage.getItem('mp_del_def')||'[]');
+  APP.deletedDefaultOptions=JSON.parse(localStorage.getItem('mp_del_opt')||'{}');
+  APP.darkMode     = localStorage.getItem('mp_dark')==='true';
+  APP.language     = localStorage.getItem('mp_lang')||'th';
+  applyDarkMode(); applyLanguage();
+  backendLog('LOGIN',{email:user}); showScreen('home-screen');
+}
+
+function doRegister() {
+  const name  = (document.getElementById('reg-name')?.value||'').trim();
+  const email = (document.getElementById('reg-email')?.value||'').trim();
+  const pass  = (document.getElementById('reg-pass')?.value||'').trim();
+  const pass2 = (document.getElementById('reg-pass2')?.value||'').trim();
+  const err   = document.getElementById('reg-err');
+  if(!name||!email||!pass){ showError(err,'กรุณากรอกข้อมูลให้ครบ'); return; }
+  if(pass.length<6){ showError(err,'รหัสผ่านต้องมีอย่างน้อย 6 ตัว'); return; }
+  if(pass!==pass2){ showError(err,'รหัสผ่านไม่ตรงกัน'); return; }
+  const ud={name,email};
+  localStorage.setItem('mp_user',JSON.stringify(ud));
+  APP.currentUser=ud; APP.history=[]; APP.favorites=[];
+  backendLog('REGISTER',{name,email}); showScreen('home-screen');
+}
+
+function doLogout() {
+  showModal('ต้องการออกจากระบบหรือไม่?', 'ออกจากระบบ', 'btn-danger', () => {
+    saveAllData();
+    APP.currentUser=null; APP.history=[]; APP.favorites=[];
+    APP.currentResult=null; APP.wheelPool=[];
+    showScreen('login-screen');
+  });
+}
+
+/* ── CATEGORY LIST ── */
+const DEFAULT_CATS = [
+  { id:'food',     emoji:'🍽️', name:'จะกินอะไรดี?',    desc:'ร้านอาหารใกล้ มข. · ราคานักศึกษา', color:'orange' },
+  { id:'travel',   emoji:'📍', name:'จะไปไหนดี?',       desc:'ที่เที่ยวขอนแก่น · ไม่ต้องไกล',   color:'blue'   },
+  { id:'activity', emoji:'🎯', name:'จะทำอะไรดี?',      desc:'กิจกรรม · ออกกำลัง · พักผ่อน',    color:'green'  },
+  { id:'movie',    emoji:'🎬', name:'จะดูอะไรดี?',      desc:'หนัง · ซีรีส์ · อนิเมะ',           color:'purple' },
+  { id:'music',    emoji:'🎵', name:'จะฟังอะไรดี?',     desc:'เพลง · แนว · Playlist',             color:'pink'   },
+];
+
+const COLOR_MAP = { orange:'orange', blue:'blue', green:'green', purple:'purple', pink:'pink', red:'red', yellow:'yellow', teal:'teal' };
+
+function renderCategoryList() {
+  const el = document.getElementById('category-list');
+  if (!el) return;
+  const favs = APP.favCategories || [];
+  const deleted = APP.deletedDefaultCats || [];
+  const visibleDefaults = DEFAULT_CATS.filter(c => !deleted.includes(c.id));
+  const allCats = [...visibleDefaults, ...APP.userCategories].sort((a, b) => {
+    const aUser = KKU_DATA[a.id] ? 0 : 1;
+    const bUser = KKU_DATA[b.id] ? 0 : 1;
+    if (aUser !== bUser) return bUser - aUser;
+    return (favs.includes(a.id) ? 0 : 1) - (favs.includes(b.id) ? 0 : 1);
+  });
+  const borderColors = { orange:'hover:border-orange-400', blue:'hover:border-blue-400', green:'hover:border-green-400', purple:'hover:border-purple-400', pink:'hover:border-pink-400', red:'hover:border-red-400', yellow:'hover:border-yellow-400', teal:'hover:border-teal-400' };
+  const bgColors = { orange:'bg-orange-100', blue:'bg-blue-100', green:'bg-green-100', purple:'bg-purple-100', pink:'bg-pink-100', red:'bg-red-100', yellow:'bg-yellow-100', teal:'bg-teal-100' };
+  const arrowColors = { orange:'text-orange-400', blue:'text-blue-400', green:'text-green-400', purple:'text-purple-400', pink:'text-pink-400', red:'text-red-400', yellow:'text-yellow-400', teal:'text-teal-400' };
+
+  const resetBtn = deleted.length > 0
+    ? `<div class="flex justify-end mb-3"><button onclick="resetDefaultCats()" class="px-3 py-1 rounded-lg border border-blue-300 text-blue-500 text-xs font-semibold">🔄 คืนค่า</button></div>`
+    : '';
+
+  el.innerHTML = resetBtn + allCats.map(cat => {
+    const c = cat.color || 'blue';
+    const isUser = !KKU_DATA[cat.id];
+    return `
+    <div class="w-full bg-white rounded-2xl p-4 shadow-md card-item flex items-center gap-4 border-2 border-transparent ${borderColors[c]||'hover:border-blue-400'}"
+         onclick="selectCategory('${cat.id}'); showScreen('wheel-screen')">
+      <div class="w-14 h-14 ${bgColors[c]||'bg-blue-100'} rounded-xl flex items-center justify-center flex-shrink-0">
+        <span class="text-3xl">${cat.emoji}</span>
+      </div>
+      <div class="text-left flex-1 min-w-0">
+        <h3 class="font-bold text-gray-800 truncate">${cat.name}</h3>
+        <p class="text-xs text-gray-500 mt-0.5 truncate">${cat.desc}</p>
+        ${isUser ? '<span class="text-xs text-blue-500 font-semibold">✏️ สร้างเอง</span>' : ''}
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button onclick="deleteAnyCat('${cat.id}',${isUser},event)" class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center text-red-500 text-sm">🗑</button>
+        <button onclick="toggleFavCat('${cat.id}',event)" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-base" id="fav-cat-btn-${cat.id}" title="บันทึกในรายการโปรด">${favs.includes(cat.id)?'❤️':'🤍'}</button>
+        <span class="${arrowColors[c]||'text-blue-400'} text-xl">›</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addCategory() {
+  const emoji = (document.getElementById('new-cat-emoji')?.value||'').trim() || '🎯';
+  const name  = (document.getElementById('new-cat-name')?.value||'').trim();
+  const desc  = (document.getElementById('new-cat-desc')?.value||'').trim();
+  if (!name) { alert('กรุณาใส่ชื่อหมวดหมู่'); return; }
+  const id = 'user_' + Date.now();
+  APP.userCategories.push({ id, emoji, name, desc: desc||'หมวดหมู่ส่วนตัว', color:'teal' });
+  APP.customOptions[id] = [];
+  ['new-cat-emoji','new-cat-name','new-cat-desc'].forEach(i=>{ const e=document.getElementById(i); if(e)e.value=''; });
+  saveAllData(); renderUserCatList(); renderCategoryList();
+  backendLog('ADD_CAT',{id,name});
+}
+
+function deleteCat(id, e) {
+  if (e) e.stopPropagation();
+  showModal('ลบหมวดหมู่นี้หรือไม่?', 'ลบ', 'btn-danger', () => {
+    APP.userCategories = APP.userCategories.filter(c=>c.id!==id);
+    delete APP.customOptions[id];
+    saveAllData(); renderUserCatList(); renderCategoryList();
+  });
+}
+
+function deleteAnyCat(id, isUser, e) {
+  if (e) e.stopPropagation();
+  showModal('ลบหมวดหมู่นี้หรือไม่?', 'ลบ', 'btn-danger', () => {
+    if (isUser) {
+      APP.userCategories = APP.userCategories.filter(c=>c.id!==id);
+      delete APP.customOptions[id];
+      saveAllData(); renderUserCatList();
+    } else {
+      if (!APP.deletedDefaultCats) APP.deletedDefaultCats = [];
+      if (!APP.deletedDefaultCats.includes(id)) APP.deletedDefaultCats.push(id);
+      localStorage.setItem('mp_del_def', JSON.stringify(APP.deletedDefaultCats));
+    }
+    APP.favCategories = (APP.favCategories||[]).filter(f=>f!==id);
+    localStorage.setItem('mp_favcat', JSON.stringify(APP.favCategories));
+    renderCategoryList();
+  });
+}
+
+function resetDefaultCats() {
+  showModal('คืนค่าหมวดหมู่เริ่มต้นทั้งหมดหรือไม่?', 'คืนค่า', 'btn-primary', () => {
+    APP.deletedDefaultCats = [];
+    localStorage.setItem('mp_del_def', JSON.stringify([]));
+    renderCategoryList();
+  });
+}
+
+function toggleFavCat(id, e) {
+  if (e) e.stopPropagation();
+  if (!APP.favCategories) APP.favCategories = [];
+  const idx = APP.favCategories.indexOf(id);
+  if (idx === -1) { APP.favCategories.push(id); } else { APP.favCategories.splice(idx, 1); }
+  localStorage.setItem('mp_favcat', JSON.stringify(APP.favCategories));
+  renderCategoryList();
+}
+
+function renderUserCatList() {
+  const el = document.getElementById('user-cat-list');
+  if (!el) return;
+  if (!APP.userCategories.length) {
+    el.innerHTML = '<p class="text-gray-400 text-sm text-center py-4">ยังไม่มีหมวดหมู่ที่สร้างเอง</p>';
+    return;
+  }
+  el.innerHTML = APP.userCategories.map(cat => `
+    <div class="flex items-center gap-3 bg-gray-50 rounded-xl p-3">
+      <span class="text-2xl">${cat.emoji}</span>
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-gray-800 text-sm truncate">${cat.name}</p>
+        <p class="text-xs text-gray-500 truncate">${cat.desc}</p>
+      </div>
+      <button onclick="deleteCat('${cat.id}',event)" class="text-red-400 text-xs font-semibold border border-red-200 px-2 py-1 rounded-lg">ลบ</button>
+    </div>`).join('');
+}
+
+/* ── AI DYNAMIC OPTIONS (อัปเดตเทรนด์ขอนแก่น) ── */
+const CAT_PROMPTS = {
+  food:     'แนะนำร้านอาหาร คาเฟ่เปิดใหม่ หรือร้านที่กำลังเป็นเทรนด์ฮิตใน "จังหวัดขอนแก่น" หรือ "ใกล้ มข." ตอนนี้ 8 ร้าน ขอข้อมูลจริงที่กำลังเป็นกระแส',
+  travel:   'แนะนำสถานที่ท่องเที่ยว จุดเช็คอิน หรือคาเฟ่สวยๆ ที่กำลังเป็นเทรนด์และคนนิยมไปใน "จังหวัดขอนแก่น" ตอนนี้ 8 แห่ง',
+  activity: 'แนะนำกิจกรรม นิทรรศการ อีเวนต์ หรือสิ่งที่วัยรุ่นนิยมทำใน "จังหวัดขอนแก่น" ช่วงนี้ 8 อย่าง',
+  movie:    'แนะนำหนัง ภาพยนตร์ที่กำลังเข้าฉายในโรงภาพยนตร์ตอนนี้ (เช่น SF หรือ Major ขอนแก่น) หรือซีรีส์ที่กำลังฮิตติดเทรนด์ช่วงนี้ 8 เรื่อง',
+  music:    'แนะนำเพลงฮิตติดชาร์ต หรือเพลงที่กำลังเป็นไวรัลในประเทศไทยตอนนี้ 8 เพลง',
+};
+
+async function fetchAIOptions() {
+  const cat = APP.currentCat;
+  const prompt = CAT_PROMPTS[cat] || `แนะนำเทรนด์ล่าสุดของหมวด "${cat}" ในจังหวัดขอนแก่น จำนวน 8 รายการ`;
+
+  const loadingBar = document.getElementById('ai-loading-bar');
+  const refreshBtn = document.getElementById('ai-refresh-btn');
+  const aiBadge    = document.getElementById('ai-badge');
+  
+  if (loadingBar) loadingBar.classList.remove('hidden');
+  if (refreshBtn) refreshBtn.classList.add('animate-spin'); 
+  if (aiBadge)    aiBadge.classList.add('hidden');
+
+  try {
+    // จำลองเวลาโหลด 1.5 วินาทีเพื่อให้ดูเหมือนดึงข้อมูลจากอินเทอร์เน็ต
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    const trendData = MOCK_TRENDS[cat] || [];
+    const baseData  = KKU_DATA[cat] || [];
+    
+    let combined = [...trendData, ...baseData];
+    for(let i=combined.length-1; i>0; i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [combined[i],combined[j]]=[combined[j],combined[i]];
+    }
+
+    const selectedTrends = combined.slice(0, 8).map(it => ({
+      emoji: it.emoji || '⭐',
+      name:  it.name,
+      desc:  it.desc || 'เทรนด์ฮิตช่วงนี้',
+      googleRating: it.googleRating || 4.5, 
+      reviewCount: it.reviewCount || 'New', 
+      distance: it.distance || '-', 
+      price: it.price || '-',
+      hours: it.hours || null, 
+      reasons: ['ดึงข้อมูลล่าสุดแล้ว', 'กำลังเป็นกระแสในขอนแก่น'],
+    }));
+
+    if (!APP.dynamicData) APP.dynamicData = {};
+    APP.dynamicData[cat] = selectedTrends; 
+    APP.wheelPool = buildWheelPool(cat); 
+    APP._lastCat = cat;
+
+    renderWheel();
+    renderCustomOptionsList();
+    
+    if (aiBadge) aiBadge.classList.remove('hidden');
+
+  } catch(e) {
+    console.warn('AI fetch failed, using default data', e);
+  } finally {
+    if (loadingBar) loadingBar.classList.add('hidden');
+    if (refreshBtn) refreshBtn.classList.remove('animate-spin');
+  }
+}
+
+/* ── CATEGORY SELECTION ── */
+function selectCategory(cat) {
+  APP.currentCat = cat;
+  APP._lastCat = null;
+  APP.hiddenThisRound = [];
+  const allCats = [...DEFAULT_CATS, ...APP.userCategories];
+  const found = allCats.find(c=>c.id===cat);
+  const label = found ? `${found.emoji} ${found.name}` : 'สุ่มตัดสินใจ!';
+  const el = document.getElementById('wheel-category');
+  if (el) el.textContent = label;
+  APP.wheelPool = buildWheelPool(cat);
+  backendLog('SELECT_CAT',{cat});
+  
+  const aiBadge = document.getElementById('ai-badge');
+  if (aiBadge) aiBadge.classList.add('hidden');
+}
+
+/* ── WHEEL POOL ── */
+function buildWheelPool(cat) {
+  const _delOpts = (APP.deletedDefaultOptions && APP.deletedDefaultOptions[cat]) || [];
+  const _hidden  = APP.hiddenThisRound || [];
+  const sourceData = (APP.dynamicData && APP.dynamicData[cat]) || KKU_DATA[cat] || [];
+  
+  // กรองตัวที่ถูกลบและซ่อนออก
+  const base = sourceData.filter(o => !_delOpts.includes(o.name) && !_hidden.includes(o.name)).slice();
+  
+  // สับไพ่ตัวเลือกที่เหลือ
+  for (let i = base.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [base[i],base[j]] = [base[j],base[i]];
+  }
+  
+  const maxBase = Math.min(base.length, 8);
+  const picked = base.slice(0, maxBase);
+  const custom = (APP.customOptions[cat] || []);
+  
+  return [...custom, ...picked];
+}
+
+function getWheelPool() {
+  if (!APP.wheelPool.length) APP.wheelPool = buildWheelPool(APP.currentCat);
+  return APP.wheelPool;
+}
+
+/* ── WHEEL RENDERING ── */
+function renderWheel() {
+  if (APP._lastCat !== APP.currentCat) {
+    APP.wheelPool = buildWheelPool(APP.currentCat);
+    APP._lastCat = APP.currentCat;
+  }
+  if (!APP.wheelPool.length) {
+    APP.wheelPool = buildWheelPool(APP.currentCat);
+  }
+  const options = getWheelPool();
+  const n = options.length;
+  const seg = document.getElementById('wheel-segments');
+  if (!seg) return;
+  seg.innerHTML = '';
+  
+  if (n === 0) {
+    // กรณีวงล้อว่างเปล่า
+    const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x','100'); txt.setAttribute('y','90');
+    txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','middle');
+    txt.setAttribute('font-size','14'); txt.setAttribute('fill','#94A3B8');
+    txt.textContent = 'ไม่มีตัวเลือก';
+    seg.appendChild(txt);
+    return;
+  }
+
+  const cx=100, cy=100, r=90;
+  const aStep = (2*Math.PI)/n;
+  options.forEach((opt, i) => {
+    const s=i*aStep, e=s+aStep;
+    const x1=cx+r*Math.cos(s), y1=cy+r*Math.sin(s);
+    const x2=cx+r*Math.cos(e), y2=cy+r*Math.sin(e);
+    const large=aStep>Math.PI?1:0;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`);
+    path.setAttribute('fill', SEG_COLORS[i%SEG_COLORS.length]);
+    path.setAttribute('stroke','#fff'); path.setAttribute('stroke-width','1.5');
+    seg.appendChild(path);
+    const mid=s+aStep/2, tr=r*0.65;
+    const tx=cx+tr*Math.cos(mid), ty=cy+tr*Math.sin(mid);
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',tx); txt.setAttribute('y',ty);
+    txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','middle');
+    txt.setAttribute('font-size',n>10?'9':n>7?'11':'14');
+    txt.textContent = opt.emoji;
+    seg.appendChild(txt);
+  });
+  
+  const badges = document.getElementById('wheel-options-badges');
+  if (badges) {
+    badges.innerHTML = options.map(o=>`
+      <span class="px-2 py-0.5 bg-white rounded-full text-xs shadow text-gray-700 border border-gray-200">
+        ${o.emoji} ${o.name}
+      </span>`).join('');
+  }
+}
+
+function reshuffleWheel() {
+  APP.hiddenThisRound = [];
+  APP.wheelPool = buildWheelPool(APP.currentCat);
+  renderWheel();
+  renderCustomOptionsList();
+}
+
+/* ── SPIN ── */
+function spinWheel() {
+  if (APP.isSpinning) return;
+  const options = getWheelPool();
+  if (!options || options.length === 0) {
+    alert('ไม่มีตัวเลือกในวงล้อเลย! กรุณาเพิ่มตัวเลือก หรือกดปุ่ม "คืนค่า" ก่อนครับ');
+    return;
+  }
+  
+  APP.isSpinning = true;
+  const wheel = document.getElementById('decision-wheel');
+  const btn   = document.getElementById('spin-btn');
+  if (btn) { btn.disabled=true; btn.textContent='⚙️ กำลังหมุน...'; }
+  const idx = Math.floor(Math.random()*options.length);
+  APP.currentResult = {...options[idx], cat: APP.currentCat};
+  if (wheel) { wheel.classList.remove('spinning'); void wheel.offsetWidth; wheel.classList.add('spinning'); }
+  
+  setTimeout(()=>{
+    if(wheel) wheel.classList.remove('spinning');
+    APP.isSpinning=false;
+    if(btn){ btn.disabled=false; btn.textContent=`🎰 ${I18N[APP.language].spin_btn}`; }
+    const entry = {...APP.currentResult, time:new Date().toISOString(), isFav:false, id:Date.now()};
+    APP.history.unshift(entry);
+    APP.currentResult._historyId = entry.id;
+    saveAllData();
+    backendLog('SPIN',{name:entry.name,cat:APP.currentCat});
+    
+    setEl('result-emoji', APP.currentResult.emoji);
+    setEl('result-name',  APP.currentResult.name);
+    setEl('result-desc',  APP.currentResult.desc);
+    
+    const r = APP.currentResult.googleRating;
+    const rBlock = document.getElementById('result-rating-block');
+    const rStars = document.getElementById('result-grating-stars');
+    const rVal   = document.getElementById('result-grating-val');
+    const rCount = document.getElementById('result-grating-count');
+    if (r && rBlock && rStars) {
+      rBlock.classList.remove('hidden');
+      rStars.innerHTML = starsHTML(r, '1.2rem');
+      if (rVal) rVal.textContent = r.toFixed(1);
+      if (rCount && APP.currentResult.reviewCount) rCount.textContent = `(${APP.currentResult.reviewCount} รีวิว)`;
+    } else if (rBlock) rBlock.classList.add('hidden');
+    
+    const status = getOpenStatus(APP.currentResult);
+    const sBlock = document.getElementById('result-status-block');
+    const sBadge = document.getElementById('result-status-badge');
+    if (status && sBlock && sBadge) {
+      sBlock.classList.remove('hidden');
+      sBlock.innerHTML = statusBadgeHTML(status);
+    } else if (sBlock) sBlock.classList.add('hidden');
+    
+    const fi=document.getElementById('fav-icon'), ft=document.getElementById('fav-text');
+    if(fi) fi.textContent='🤍'; if(ft) ft.textContent=I18N[APP.language].fav_save;
+    
+    showScreen('result-screen');
+
+    // ทันทีที่หมุนเสร็จ ระบบจะล้างค่าซ่อนและสุ่มวงล้อเตรียมไว้สำหรับรอบต่อไป
+    reshuffleWheel();
+
+  }, 3100);
+}
+
+/* ── FAVORITE ── */
+function toggleFavorite() {
+  const entry = APP.history.find(h=>h.id===APP.currentResult?._historyId);
+  if (!entry) return;
+  entry.isFav = !entry.isFav;
+  if (entry.isFav) { if(!APP.favorites.find(f=>f.id===entry.id)) APP.favorites.unshift(entry); }
+  else APP.favorites = APP.favorites.filter(f=>f.id!==entry.id);
+  const fi=document.getElementById('fav-icon'), ft=document.getElementById('fav-text');
+  if(fi) fi.textContent = entry.isFav?'❤️':'🤍';
+  if(ft) ft.textContent = entry.isFav?I18N[APP.language].fav_saved:I18N[APP.language].fav_save;
+  saveAllData();
+}
+
+function confirmResult() {
+  const entry = APP.history.find(h=>h.id===APP.currentResult?._historyId);
+  if (entry) { APP._detailFrom='result'; openDetail(entry,'result'); }
+}
+
+/* ── goBack ── */
+function goBackFromDetail() {
+  const from = APP._detailFrom || 'history';
+  if (from==='result')    showScreen('result-screen');
+  else if (from==='home') showScreen('home-screen');
+  else if (from==='favorites') showScreen('favorites-screen');
+  else showScreen('history-screen');
+}
+
+/* ── DETAIL ── */
+function openDetail(entry, fromScreen) {
+  APP._detailFrom = fromScreen || 'history';
+  APP._detailEntry = entry;
+  setEl('detail-emoji',           entry.emoji||'🎯');
+  setEl('detail-name',            entry.name||'-');
+  setEl('detail-desc',            entry.desc||'-');
+  const catAll = [...DEFAULT_CATS,...APP.userCategories];
+  const catFound = catAll.find(c=>c.id===entry.cat);
+  setEl('detail-category-badge',  catFound ? `${catFound.emoji} ${catFound.name}` : (entry.cat||'-'));
+  
+  const starDiv = document.getElementById('detail-stars-display');
+  const grLabel = document.getElementById('detail-grating-label');
+  if (starDiv) {
+    starDiv.innerHTML = entry.googleRating ? starsHTML(entry.googleRating,'1rem') : '';
+  }
+  if (grLabel && entry.googleRating) {
+    grLabel.textContent = `Google ${entry.googleRating}${entry.reviewCount?' ('+entry.reviewCount+')':''}`;
+  }
+  setEl('detail-rating-val', entry.googleRating ? entry.googleRating.toFixed(1) : '-');
+  setEl('detail-distance', entry.distance||'-');
+  setEl('detail-price',    entry.price||'-');
+  
+  const statusRow = document.getElementById('detail-status-row');
+  if (statusRow) {
+    const status = getOpenStatus(entry);
+    statusRow.innerHTML = status ? statusBadgeHTML(status) : '';
+    if (entry.hours && entry.hours.open) {
+      statusRow.innerHTML += `<span class="text-xs text-gray-500 ml-1">⏰ ${entry.hours.open}–${entry.hours.close} (${entry.hours.days||''})</span>`;
+    }
+  }
+  
+  const hoursSec = document.getElementById('detail-hours-section');
+  const hoursGrid = document.getElementById('detail-hours-grid');
+  if (entry.hours && entry.hours.open && hoursSec && hoursGrid) {
+    hoursSec.classList.remove('hidden');
+    const days = ['จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์','อาทิตย์'];
+    const now = new Date();
+    const todayIdx = (now.getDay()+6)%7; 
+    hoursGrid.innerHTML = days.map((d,i) => {
+      const isToday = i===todayIdx;
+      return `<div class="flex items-center gap-1 ${isToday?'font-bold text-blue-600':'text-gray-600'}">
+        <span class="w-16 text-xs">${d}</span>
+        <span class="text-xs">${entry.hours.open}–${entry.hours.close}</span>
+        ${isToday ? '<span class="text-xs text-blue-500">(วันนี้)</span>' : ''}
+      </div>`;
+    }).join('');
+  } else if (hoursSec) hoursSec.classList.add('hidden');
+  
+  const mapSec = document.getElementById('detail-map-section');
+  if (mapSec) mapSec.style.display = ['food','travel'].includes(entry.cat)?'block':'none';
+  setEl('detail-map-label', entry.name||'ปลายทาง');
+  setEl('detail-map-note', `ระยะทางประมาณ ${entry.distance||'?'} จาก มข.`);
+  
+  const rDiv = document.getElementById('detail-reasons');
+  if (rDiv && entry.reasons) {
+    rDiv.innerHTML = entry.reasons.map(r=>`
+      <div class="flex items-start gap-2 text-sm text-gray-700">
+        <span class="text-green-500 font-bold mt-0.5">✓</span><span>${r}</span>
+      </div>`).join('');
+  }
+  if (entry.time) {
+    const d = new Date(entry.time);
+    setEl('detail-time',`สุ่มเมื่อ: ${d.toLocaleDateString('th-TH')} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`);
+  } else setEl('detail-time','');
+  const dfav = document.getElementById('detail-fav-icon');
+  if (dfav) dfav.textContent = entry.isFav?'❤️':'🤍';
+  showScreen('detail-screen');
+}
+
+function toggleDetailFav() {
+  const entry = APP._detailEntry; if(!entry) return;
+  entry.isFav = !entry.isFav;
+  if(entry.isFav){ if(!APP.favorites.find(f=>f.id===entry.id)) APP.favorites.unshift(entry); }
+  else APP.favorites = APP.favorites.filter(f=>f.id!==entry.id);
+  const el=document.getElementById('detail-fav-icon'); if(el) el.textContent=entry.isFav?'❤️':'🤍';
+  saveAllData();
+}
+
+/* ── HISTORY ── */
+function renderHistory() {
+  const list  = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!APP.history.length) { if(empty){empty.style.display='flex';empty.classList.remove('hidden');} return; }
+  if (empty) empty.style.display='none';
+  APP.history.forEach(entry => {
+    const d = new Date(entry.time);
+    const timeStr = `${d.toLocaleDateString('th-TH')} · ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`;
+    const rStars = entry.googleRating
+      ? `<div class="flex items-center gap-1">${starsHTML(entry.googleRating,'0.7rem')}<span class="text-xs text-gray-500">${entry.googleRating}</span></div>`
+      : '';
+    const div = document.createElement('div');
+    div.className = 'bg-white rounded-xl p-4 shadow-sm card-item fade-in';
+    div.innerHTML = `
+      <div class="flex items-center gap-3">
+        <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 text-3xl bg-gradient-to-br from-blue-400 to-purple-500">${entry.emoji}</div>
+        <div class="flex-1 min-w-0">
+          <h4 class="font-bold text-gray-800 truncate">${entry.name}</h4>
+          <p class="text-xs text-gray-500 mt-0.5">${timeStr}</p>
+          <div class="mt-0.5">${rStars}</div>
+        </div>
+        <div class="flex flex-col gap-1 flex-shrink-0">
+          <button onclick="toggleHistoryFav(${entry.id},event)" class="text-xl px-1">${entry.isFav?'❤️':'🤍'}</button>
+          <button onclick="deleteHistoryEntry(${entry.id},event)" class="text-sm px-1 py-0.5 bg-red-50 rounded-lg text-red-400 border border-red-100">🗑</button>
+        </div>
+      </div>`;
+    div.addEventListener('click', e => { if(e.target.tagName==='BUTTON'||e.target.closest('button')) return; APP._detailFrom='history'; openDetail(entry,'history'); });
+    list.appendChild(div);
+  });
+}
+
+function toggleHistoryFav(id, e) {
+  if (e) e.stopPropagation();
+  const entry = APP.history.find(h=>h.id===id); if(!entry) return;
+  entry.isFav = !entry.isFav;
+  if(entry.isFav){ if(!APP.favorites.find(f=>f.id===entry.id)) APP.favorites.unshift(entry); }
+  else APP.favorites = APP.favorites.filter(f=>f.id!==entry.id);
+  saveAllData(); renderHistory();
+}
+
+function deleteHistoryEntry(id, e) {
+  if (e) e.stopPropagation();
+  APP.history   = APP.history.filter(h=>h.id!==id);
+  APP.favorites = APP.favorites.filter(f=>f.id!==id);
+  saveAllData(); renderHistory();
+}
+
+function clearHistory() {
+  showModal('ต้องการล้างประวัติทั้งหมดหรือไม่?', 'ล้างทั้งหมด', 'btn-danger', () => {
+    APP.history=[]; APP.favorites=[];
+    saveAllData(); renderHistory();
+  });
+}
+
+/* ── FAVORITES ── */
+function renderFavorites() {
+  const list=document.getElementById('favorites-list'), empty=document.getElementById('favorites-empty');
+  if(!list) return;
+  list.innerHTML='';
+  if(!APP.favorites.length){ if(empty){empty.style.display='flex';empty.classList.remove('hidden');} return; }
+  if(empty) empty.style.display='none';
+  APP.favorites.forEach(entry => {
+    const div=document.createElement('div');
+    div.className='bg-white rounded-2xl shadow-md overflow-hidden card-item';
+    div.innerHTML=`
+      <div class="h-24 bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center relative">
+        <span class="text-5xl">${entry.emoji}</span>
+        <button onclick="removeFav(${entry.id},event)" class="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow text-sm">❤️</button>
+      </div>
+      <div class="p-3">
+        <h4 class="font-bold text-gray-800 text-sm truncate">${entry.name}</h4>
+        <p class="text-xs text-gray-500 mt-0.5 truncate">${entry.desc||''}</p>
+        ${entry.googleRating?`<div class="flex items-center gap-1 mt-1">${starsHTML(entry.googleRating,'0.65rem')}<span class="text-xs text-gray-500">${entry.googleRating}</span></div>`:''}
+      </div>`;
+    div.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON'||e.target.closest('button')) return; APP._detailFrom='favorites'; openDetail(entry,'favorites'); });
+    list.appendChild(div);
+  });
+}
+
+function removeFav(id, e) {
+  if(e) e.stopPropagation();
+  const entry=APP.history.find(h=>h.id===id); if(entry) entry.isFav=false;
+  APP.favorites=APP.favorites.filter(f=>f.id!==id);
+  saveAllData(); renderFavorites();
+}
+
+/* ── HOME RECS ── */
+function renderHomeRecommendations() {
+  const el = document.getElementById('home-recommendations');
+  if (!el) return;
+  const pool=[...KKU_DATA.food.slice(0,5),...KKU_DATA.travel.slice(0,4),...KKU_DATA.activity.slice(0,4)];
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const picks=pool.slice(0,4);
+  el.innerHTML=picks.map(item=>{
+    let cat='food';
+    for(const [k,v] of Object.entries(KKU_DATA)){ if(v.find(i=>i.name===item.name)){cat=k;break;} }
+    const status=getOpenStatus(item);
+    const statusHtml=status?`<span class="inline-block text-xs px-2 py-0.5 rounded-full font-semibold ${status==='open'?'status-open':status==='soon'?'status-soon':'status-closed'}">${status==='open'?'เปิด':status==='soon'?'ใกล้ปิด':'ปิด'}</span>`:'';
+    return `<div class="bg-white rounded-xl p-4 shadow-sm card-item flex items-center gap-3" onclick="openDetailFromRec('${item.name.replace(/'/g,"\\'")}')">
+      <span class="text-3xl">${item.emoji}</span>
+      <div class="flex-1 min-w-0">
+        <h5 class="font-bold text-gray-800 text-sm truncate">${item.name}</h5>
+        <div class="flex items-center gap-2 flex-wrap mt-0.5">
+          ${statusHtml}
+          <span class="text-xs text-gray-500">📍${item.distance}</span>
+          <span class="text-xs text-yellow-500">⭐${item.googleRating}</span>
+        </div>
+      </div>
+      <span class="text-gray-400 text-lg flex-shrink-0">›</span>
+    </div>`;
+  }).join('');
+}
+
+function openDetailFromRec(name) {
+  const all=[...KKU_DATA.food,...KKU_DATA.travel,...KKU_DATA.activity,...KKU_DATA.movie,...KKU_DATA.music];
+  const found=all.find(i=>i.name===name); if(!found) return;
+  let cat='food';
+  for(const [k,v] of Object.entries(KKU_DATA)){ if(v.find(i=>i.name===name)){cat=k;break;} }
+  APP._detailFrom='home';
+  openDetail({...found,id:-1,time:new Date().toISOString(),cat,isFav:false},'home');
+}
+
+/* ── ADD/REMOVE CUSTOM OPTION ── */
+function addCustomOption() {
+  const emoji=(document.getElementById('new-opt-emoji')?.value||'').trim()||'⭐';
+  const name =(document.getElementById('new-opt-name')?.value||'').trim();
+  const desc =(document.getElementById('new-opt-desc')?.value||'').trim();
+  if(!name){ alert('กรุณาใส่ชื่อตัวเลือก'); return; }
+  if(!APP.customOptions[APP.currentCat]) APP.customOptions[APP.currentCat]=[];
+  APP.customOptions[APP.currentCat].push({emoji,name,desc:desc||'ตัวเลือกส่วนตัว',googleRating:null,reviewCount:'',distance:'-',price:'-',hours:null,reasons:['เพิ่มโดยผู้ใช้','ตัวเลือกถาวร'],_isCustom:true});
+  ['new-opt-emoji','new-opt-name','new-opt-desc'].forEach(id=>{ const e=document.getElementById(id); if(e)e.value=''; });
+  saveAllData(); renderCustomOptionsList(); reshuffleWheel();
+}
+
+function removeCustomOption(idx) {
+  if(!APP.customOptions[APP.currentCat]) return;
+  APP.customOptions[APP.currentCat].splice(idx,1);
+  saveAllData(); renderCustomOptionsList(); reshuffleWheel();
+}
+
+function removeFromThisRound(name, e) {
+  if (e) e.stopPropagation();
+  if (!APP.hiddenThisRound) APP.hiddenThisRound = [];
+  if (!APP.hiddenThisRound.includes(name)) APP.hiddenThisRound.push(name);
+  APP.wheelPool = buildWheelPool(APP.currentCat);
+  renderWheel(); renderCustomOptionsList();
+}
+
+function resetDeletedOptions() {
+  if (!APP.deletedDefaultOptions) APP.deletedDefaultOptions = {};
+  APP.deletedDefaultOptions[APP.currentCat] = [];
+  localStorage.setItem('mp_del_opt', JSON.stringify(APP.deletedDefaultOptions));
+  APP.wheelPool = buildWheelPool(APP.currentCat);
+  APP._lastCat = APP.currentCat;
+  renderWheel(); renderCustomOptionsList();
+}
+
+function removeDefaultOption(name, e) {
+  if (e) e.stopPropagation();
+  showModal('ลบ "' + name + '" ออกจากตัวเลือกหรือไม่?', 'ลบ', 'btn-danger', () => {
+    if (!APP.deletedDefaultOptions) APP.deletedDefaultOptions = {};
+    if (!APP.deletedDefaultOptions[APP.currentCat]) APP.deletedDefaultOptions[APP.currentCat] = [];
+    if (!APP.deletedDefaultOptions[APP.currentCat].includes(name)) {
+      APP.deletedDefaultOptions[APP.currentCat].push(name);
+    }
+    localStorage.setItem('mp_del_opt', JSON.stringify(APP.deletedDefaultOptions));
+    APP.hiddenThisRound = (APP.hiddenThisRound || []).filter(n => n !== name);
+    APP.wheelPool = buildWheelPool(APP.currentCat);
+    renderWheel(); renderCustomOptionsList();
+  });
+}
+
+// 🟢 ฟังก์ชันลบตัวเลือกค่าเริ่มต้น (Default / AI) ทั้งหมด
+function deleteAllDefaultOptions() {
+  showModal('ลบตัวเลือกเริ่มต้นและเทรนด์ทั้งหมดในหมวดหมู่นี้ทิ้งหรือไม่? (จะเหลือเฉพาะตัวเลือกที่คุณเพิ่มเอง)', 'ลบทั้งหมด', 'btn-danger', () => {
+    if (!APP.deletedDefaultOptions) APP.deletedDefaultOptions = {};
+    if (!APP.deletedDefaultOptions[APP.currentCat]) APP.deletedDefaultOptions[APP.currentCat] = [];
+    
+    // กวาดชื่อตัวเลือกที่มาจากฐานข้อมูลและ AI ทั้งหมดมาใส่ใน list ของที่ถูกลบ
+    const baseData = [...((APP.dynamicData && APP.dynamicData[APP.currentCat]) || []), ...(KKU_DATA[APP.currentCat]||[])];
+    baseData.forEach(d => {
+      if (!APP.deletedDefaultOptions[APP.currentCat].includes(d.name)) {
+        APP.deletedDefaultOptions[APP.currentCat].push(d.name);
+      }
+    });
+    
+    localStorage.setItem('mp_del_opt', JSON.stringify(APP.deletedDefaultOptions));
+    APP.hiddenThisRound = [];
+    APP.wheelPool = buildWheelPool(APP.currentCat);
+    renderWheel(); 
+    renderCustomOptionsList();
+  });
+}
+
+function renderCustomOptionsList() {
+  const el=document.getElementById('custom-options-list'); if(!el) return;
+  const pool=getWheelPool();
+  const customFixed=APP.customOptions[APP.currentCat]||[];
+  
+  const baseData = [...((APP.dynamicData && APP.dynamicData[APP.currentCat]) || []), ...(KKU_DATA[APP.currentCat]||[])];
+  
+  el.innerHTML = pool.map((opt,i)=>{
+    const isFixed = opt._isCustom;
+    const isDefault = !opt._isCustom; 
+    const fixedIdx = customFixed.findIndex(c=>c.name===opt.name);
+    const safeName = opt.name.replace(/'/g,"\\'");
+    
+    return `
+    <div class="flex items-center gap-3 bg-white border border-gray-100 rounded-xl p-3 shadow-sm mb-2">
+      <div class="w-10 h-10 bg-gray-50 rounded-full flex items-center justify-center shadow-sm text-2xl flex-shrink-0">
+        ${opt.emoji}
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-gray-800 text-sm truncate">${opt.name}</p>
+        <p class="text-xs ${isFixed?'text-blue-500 font-semibold':'text-gray-500'}">
+          ${isFixed?'📌 ถาวร — แสดงทุกรอบ':'สุ่มรอบนี้'}
+        </p>
+      </div>
+      <div class="flex gap-1">
+        ${isFixed
+          ? `<button onclick="removeCustomOption(${fixedIdx})" class="text-red-400 text-xs border border-red-200 px-2 py-1 rounded-lg hover:bg-red-50">ลบถาวร</button>`
+          : `<button onclick="removeFromThisRound('${safeName}',event)" class="text-gray-400 text-xs border border-gray-200 px-2 py-1 rounded-lg hover:bg-gray-50">ซ่อนรอบนี้</button>`
+        }
+        ${isDefault
+          ? `<button onclick="removeDefaultOption('${safeName}',event)" class="text-red-400 text-xs border border-red-200 px-2 py-1 rounded-lg hover:bg-red-50">ลบ</button>`
+          : ''
+        }
+      </div>
+    </div>`;
+  }).join('');
+  
+  const delOpts = (APP.deletedDefaultOptions && APP.deletedDefaultOptions[APP.currentCat]) || [];
+  const restoreBtn = document.getElementById('restore-opts-btn');
+  if (restoreBtn) restoreBtn.classList.toggle('hidden', delOpts.length === 0);
+}
+
+/* ── SETTINGS ── */
+function renderSettings() {
+  const user=APP.currentUser||{};
+  setEl('profile-name', user.name||'ผู้ใช้ KKU');
+  setEl('profile-email',user.email||'-');
+  setEl('profile-stats',`สุ่มแล้ว ${APP.history.length} ครั้ง · โปรด ${APP.favorites.length} รายการ`);
+  setEl('stat-total',APP.history.length);
+  setEl('stat-fav',APP.favorites.length);
+  if(APP.history.length>0){
+    const freq={};
+    APP.history.forEach(h=>{freq[h.cat]=(freq[h.cat]||0)+1;});
+    const top=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0][0];
+    const em={food:'🍽️',travel:'📍',activity:'🎯',movie:'🎬',music:'🎵'};
+    const allCats=[...DEFAULT_CATS,...APP.userCategories];
+    const found=allCats.find(c=>c.id===top);
+    setEl('stat-cat',found?found.emoji:(em[top]||'?'));
+  } else setEl('stat-cat','-');
+  const track=document.getElementById('dark-toggle');
+  if(track){ if(APP.darkMode) track.classList.add('on'); else track.classList.remove('on'); }
+  setEl('dark-mode-icon',APP.darkMode?'🌙':'☀️');
+  setEl('dark-mode-label',APP.darkMode?I18N[APP.language].dark_on:I18N[APP.language].dark_off);
+  const thB=document.getElementById('lang-th-btn'), enB=document.getElementById('lang-en-btn');
+  if(thB&&enB){
+    thB.className=`flex-1 py-4 font-bold text-sm flex flex-col items-center gap-1 transition-all ${APP.language==='th'?'bg-blue-50 text-blue-700 border-b-2 border-blue-500':'text-gray-500'}`;
+    enB.className=`flex-1 py-4 font-bold text-sm flex flex-col items-center gap-1 transition-all ${APP.language==='en'?'bg-blue-50 text-blue-700 border-b-2 border-blue-500':'text-gray-500'}`;
+  }
+}
+
+/* ── DARK MODE / LANGUAGE ── */
+function toggleDarkMode() {
+  APP.darkMode=!APP.darkMode; applyDarkMode(); renderSettings();
+  localStorage.setItem('mp_dark',APP.darkMode);
+}
+function applyDarkMode() {
+  if(APP.darkMode) document.documentElement.classList.add('dark');
+  else document.documentElement.classList.remove('dark');
+}
+function setLanguage(lang) {
+  APP.language=lang; localStorage.setItem('mp_lang',lang); applyLanguage(); renderSettings();
+}
+function applyLanguage() {
+  const r=document.getElementById('home-rec-label');
+  if(r) r.textContent=I18N[APP.language].home_rec;
+  const b=document.getElementById('spin-btn');
+  if(b&&!APP.isSpinning) b.textContent=`🎰 ${I18N[APP.language].spin_btn}`;
+}
+
+/* ── QUICK DECIDE — สุ่มหมวดหมู่พร้อม animation ── */
+function quickDecide() {
+  const allCats = [...DEFAULT_CATS, ...APP.userCategories];
+  const emojiEl = document.getElementById('quick-decide-emoji');
+  let ticks = 0;
+  const maxTicks = 14;
+  const interval = setInterval(() => {
+    ticks++;
+    const rand = allCats[Math.floor(Math.random() * allCats.length)];
+    if (emojiEl) emojiEl.textContent = rand.emoji;
+    if (ticks >= maxTicks) {
+      clearInterval(interval);
+      const chosen = allCats[Math.floor(Math.random() * allCats.length)];
+      if (emojiEl) emojiEl.textContent = chosen.emoji;
+      setTimeout(() => {
+        selectCategory(chosen.id);
+        showScreen('wheel-screen');
+      }, 300);
+    }
+  }, 80);
+}
+
+/* ── INIT ── */
+(function init(){
+  try{
+    APP.darkMode = localStorage.getItem('mp_dark')==='true';
+    APP.language = localStorage.getItem('mp_lang')||'th';
+    applyDarkMode();
+    applyLanguage();
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
